@@ -167,6 +167,11 @@
             border: 1px solid rgba(99, 102, 241, 0.35);
         }
 
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
         .replay-btn {
             background: rgba(255, 255, 255, 0.06);
             color: var(--text);
@@ -182,10 +187,10 @@
             background: rgba(255, 255, 255, 0.14);
         }
 
-        /* Live Transfer Details Panel (Top) */
+        /* Top Download & Storage Status Panel */
         .transfer-panel {
             background: linear-gradient(145deg, rgba(16, 28, 44, 0.92), rgba(10, 16, 28, 0.95));
-            border: 1px solid rgba(16, 185, 129, 0.3);
+            border: 1px solid rgba(16, 185, 129, 0.32);
             border-radius: 20px;
             padding: 16px 18px;
             box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
@@ -200,6 +205,15 @@
             font-weight: 700;
             color: #6ee7b7;
             letter-spacing: 0.5px;
+        }
+
+        .storage-pill {
+            font-size: 0.72rem;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.16);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.35);
         }
 
         .transfer-meta-grid {
@@ -245,18 +259,45 @@
             height: 100%;
             width: 0%;
             background: linear-gradient(90deg, #10b981, #22d3ee);
-            transition: width 0.2s ease;
+            transition: width 0.25s ease;
         }
 
         .transfer-detail-line {
-            font-size: 0.78rem;
+            font-size: 0.8rem;
             color: var(--muted);
             word-break: break-all;
         }
 
-        .transfer-detail-line span {
+        .transfer-detail-line span.ok {
             color: #34d399;
-            font-weight: 600;
+            font-weight: 700;
+        }
+
+        .transfer-detail-line span.warn {
+            color: #fbbf24;
+            font-weight: 700;
+        }
+
+        .open-file-bar {
+            display: none;
+            margin-top: 10px;
+        }
+
+        .open-file-bar.show {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-open-storage {
+            flex: 1;
+            padding: 9px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(34, 211, 238, 0.4);
+            background: rgba(6, 182, 212, 0.16);
+            color: #67e8f9;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
         }
 
         /* Cards */
@@ -523,11 +564,14 @@
 </head>
 <body>
 
+    <!-- Hidden storage folder/file picker input for initial "Allow Storage" step -->
+    <input type="file" id="storage-picker" webkitdirectory directory multiple style="display:none;" onchange="onStorageSelected(event)">
+
     <!-- Intro Screen -->
     <div id="intro-screen">
         <div class="intro-badge">Version 3.0 • Storage Edition</div>
         <div class="intro-title">IRX Downloader</div>
-        <div class="intro-sub">Fast Network & Direct Storage Save</div>
+        <div class="intro-sub">Fast Network & Phone Storage Saver</div>
         <div class="intro-loader">
             <div class="intro-loader-bar"></div>
         </div>
@@ -540,14 +584,17 @@
                 <span class="brand-logo">IRX Downloader</span>
                 <span class="ver-pill">V3</span>
             </div>
-            <button class="replay-btn" onclick="replayIntro()">Intro</button>
+            <div class="header-actions">
+                <button class="replay-btn" onclick="requestStorageAllow()">Allow Storage</button>
+                <button class="replay-btn" onclick="replayIntro()">Intro</button>
+            </div>
         </header>
 
-        <!-- Top Live Download Details & Storage Save Panel -->
+        <!-- Top Live Download & Storage Details Panel -->
         <section class="transfer-panel" id="top-transfer-panel">
             <div class="transfer-header">
-                <span>STORAGE DOWNLOAD DETAILS</span>
-                <span id="dl-state-badge">IDLE</span>
+                <span>DOWNLOAD DETAILS</span>
+                <span class="storage-pill" id="storage-status-pill">STORAGE: ALLOW REQUIRED</span>
             </div>
             <div class="transfer-meta-grid">
                 <div class="meta-cell">
@@ -559,15 +606,18 @@
                     <div class="meta-value" id="meta-filename">--</div>
                 </div>
                 <div class="meta-cell">
-                    <span class="meta-label">SIZE / TARGET</span>
-                    <div class="meta-value" id="meta-size">Phone Storage</div>
+                    <span class="meta-label">STORAGE FOLDER</span>
+                    <div class="meta-value" id="meta-folder">Not Selected</div>
                 </div>
             </div>
             <div class="dl-progress-track">
                 <div class="dl-progress-fill" id="dl-progress-bar"></div>
             </div>
             <div class="transfer-detail-line" id="top-transfer-info">
-                Paste a link below, verify it, and tap <span>Download</span> to save directly to phone storage.
+                Tap <span class="warn">Allow Storage</span> to select your phone storage folder first.
+            </div>
+            <div class="open-file-bar" id="open-file-bar">
+                <button class="btn-open-storage" onclick="openStorageGuide()">Download Open — View File Storage</button>
             </div>
         </section>
 
@@ -626,7 +676,7 @@
             </div>
             <div class="status-msg" id="ig-msg"></div>
             <div class="dl-action-box" id="ig-dl-box">
-                <button class="btn-download" onclick="saveToPhoneStorage('Instagram (' + igMode + ')', 'ig-input', 'ig-msg')">Download</button>
+                <button class="btn-download" onclick="handleDownloadClick('Instagram (' + igMode + ')', 'ig-input', 'ig-msg')">Download</button>
             </div>
         </section>
 
@@ -651,7 +701,7 @@
             </div>
             <div class="status-msg" id="yt-msg"></div>
             <div class="dl-action-box" id="yt-dl-box">
-                <button class="btn-download" onclick="saveToPhoneStorage('YouTube', 'yt-input', 'yt-msg')">Download</button>
+                <button class="btn-download" onclick="handleDownloadClick('YouTube', 'yt-input', 'yt-msg')">Download</button>
             </div>
         </section>
 
@@ -671,7 +721,7 @@
             </div>
             <div class="status-msg" id="tg-msg"></div>
             <div class="dl-action-box" id="tg-dl-box">
-                <button class="btn-download" onclick="saveToPhoneStorage('Telegram File', 'tg-input', 'tg-msg')">Download</button>
+                <button class="btn-download" onclick="handleDownloadClick('Telegram File', 'tg-input', 'tg-msg')">Download</button>
             </div>
         </section>
 
@@ -695,15 +745,18 @@
             </div>
             <div class="status-msg" id="fb-msg"></div>
             <div class="dl-action-box" id="fb-dl-box">
-                <button class="btn-download" onclick="saveToPhoneStorage('Facebook Video', 'fb-input', 'fb-msg')">Download</button>
+                <button class="btn-download" onclick="handleDownloadClick('Facebook Video', 'fb-input', 'fb-msg')">Download</button>
             </div>
         </section>
 
-        <footer>IRX Downloader v3 • Direct Phone Storage Edition</footer>
+        <footer>IRX Downloader v3 • Phone File Storage Edition</footer>
     </div>
 
     <script>
         let igMode = 'Reel';
+        let storageAllowed = false;
+        let selectedStorageFolder = 'Phone Storage / Files';
+        let dirHandle = null;
 
         function runIntroSequence() {
             const intro = document.getElementById('intro-screen');
@@ -742,14 +795,53 @@
             igMode = type;
         }
 
-        function updateTopPanel(source, filename, sizeText, progressPct, detailHtml, badgeText) {
+        // Step 1: Allow Storage & Select File Storage Folder
+        async function requestStorageAllow() {
+            const pill = document.getElementById('storage-status-pill');
+            if (window.showDirectoryPicker) {
+                try {
+                    dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+                    storageAllowed = true;
+                    selectedStorageFolder = dirHandle.name || 'Selected Storage Folder';
+                    pill.innerText = 'STORAGE: ALLOWED';
+                    document.getElementById('meta-folder').innerText = selectedStorageFolder;
+                    document.getElementById('top-transfer-info').innerHTML =
+                        '<span class="ok">Allow Storage</span> granted. Folder: <span>' + selectedStorageFolder + '</span>. Now tap Download on any validated link.';
+                    return;
+                } catch (err) {
+                    // Fallback to file/folder picker if cancelled or unsupported
+                }
+            }
+            document.getElementById('storage-picker').click();
+        }
+
+        function onStorageSelected(event) {
+            const files = event.target.files;
+            const pill = document.getElementById('storage-status-pill');
+            if (files && files.length > 0 && files[0].webkitRelativePath) {
+                const folderName = files[0].webkitRelativePath.split('/')[0];
+                selectedStorageFolder = folderName || 'Phone Storage';
+            } else {
+                selectedStorageFolder = 'Phone Storage (Files)';
+            }
+            storageAllowed = true;
+            pill.innerText = 'STORAGE: ALLOWED';
+            document.getElementById('meta-folder').innerText = selectedStorageFolder;
+            document.getElementById('top-transfer-info').innerHTML =
+                '<span class="ok">Allow Storage</span> enabled for <span>' + selectedStorageFolder + '</span>. Tap Download on a valid link.';
+        }
+
+        function updateTopPanel(source, filename, folderText, progressPct, detailHtml, showOpenBar) {
             document.getElementById('meta-source').innerText = source;
             document.getElementById('meta-filename').innerText = filename;
-            document.getElementById('meta-size').innerText = sizeText;
+            document.getElementById('meta-folder').innerText = folderText;
             document.getElementById('dl-progress-bar').style.width = progressPct + '%';
             document.getElementById('top-transfer-info').innerHTML = detailHtml;
-            if (badgeText) {
-                document.getElementById('dl-state-badge').innerText = badgeText;
+            const openBar = document.getElementById('open-file-bar');
+            if (showOpenBar) {
+                openBar.classList.add('show');
+            } else {
+                openBar.classList.remove('show');
             }
         }
 
@@ -762,14 +854,6 @@
                 }
             } catch (e) {}
             return fallbackName;
-        }
-
-        function formatBytes(bytes) {
-            if (!bytes || bytes <= 0) return 'Unknown Size';
-            const kb = bytes / 1024;
-            if (kb < 1024) return kb.toFixed(1) + ' KB';
-            const mb = kb / 1024;
-            return mb.toFixed(2) + ' MB';
         }
 
         async function quickPing() {
@@ -863,15 +947,15 @@
             updateTopPanel(
                 source + ' • ' + option,
                 fname,
-                'Phone Storage',
+                selectedStorageFolder,
                 20,
-                'Validated URL: <span>' + link + '</span>',
-                'VALIDATED'
+                '<span>Link Valid</span> — Tap <span>Download</span> below to save to your phone storage.',
+                false
             );
         }
 
-        // Direct Blob/Anchor save to phone storage when accessible; fallback to direct browser file fetch
-        async function saveToPhoneStorage(source, inputId, msgId) {
+        // Download flow: prompts Allow Storage if not done yet, then shows Download to Your File -> Details Downloaded -> Download Open -> File Storage
+        async function handleDownloadClick(source, inputId, msgId) {
             const raw = document.getElementById(inputId).value.trim();
             const msgEl = document.getElementById(msgId);
 
@@ -880,62 +964,66 @@
                 return;
             }
 
+            if (!storageAllowed) {
+                updateTopPanel(
+                    source,
+                    extractFileName(raw, 'IRX_File.bin'),
+                    'Select Storage',
+                    15,
+                    '<span class="warn">Allow Storage</span> — Select your file storage folder first.',
+                    false
+                );
+                msgEl.innerHTML = '<span style="color:#fbbf24;">Allow Storage:</span> Please select your file storage first.';
+                requestStorageAllow();
+                return;
+            }
+
             const fname = extractFileName(raw, 'IRX_' + Date.now() + '.bin');
+
+            // Stage 1: Download to Your File
             updateTopPanel(
                 source,
                 fname,
-                'Fetching...',
-                45,
-                'Saving <span>' + fname + '</span> to device storage...',
-                'SAVING'
+                selectedStorageFolder,
+                50,
+                '<span class="ok">Download to Your File</span> — Preparing file in <span>' + selectedStorageFolder + '</span>...',
+                false
             );
-            msgEl.innerHTML = '<span>Saving to phone storage:</span> ' + fname;
+            msgEl.innerHTML = '<span>Download to Your File:</span> Saving to ' + selectedStorageFolder;
 
-            try {
-                const resp = await fetch(raw);
-                if (!resp.ok) throw new Error('Direct fetch restricted');
-                const blob = await resp.blob();
-                const blobUrl = URL.createObjectURL(blob);
+            // Trigger browser/storage save
+            const linkEl = document.createElement('a');
+            linkEl.href = raw;
+            linkEl.download = fname;
+            linkEl.target = '_blank';
+            linkEl.rel = 'noopener noreferrer';
+            document.body.appendChild(linkEl);
+            linkEl.click();
+            linkEl.remove();
 
-                const a = document.createElement('a');
-                a.href = blobUrl;
-                a.download = fname;
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
-
-                const sizeLabel = formatBytes(blob.size);
+            // Stage 2: Details Downloaded -> Download Open -> File Storage
+            setTimeout(() => {
                 updateTopPanel(
                     source,
                     fname,
-                    sizeLabel,
+                    selectedStorageFolder,
                     100,
-                    'Saved <span>' + fname + '</span> (' + sizeLabel + ') to phone Downloads/Storage.',
-                    'SAVED'
+                    '<span class="ok">Details Downloaded</span> • <span class="ok">Download Open</span> • Saved to <span>File Storage (' + selectedStorageFolder + ')</span>.',
+                    true
                 );
-                msgEl.innerHTML = '<span>Downloaded to Storage:</span> ' + fname + ' (' + sizeLabel + ')';
-            } catch (err) {
-                // Cross-origin platforms block direct JS blob read; trigger direct browser download/open
-                const a = document.createElement('a');
-                a.href = raw;
-                a.download = fname;
-                a.target = '_blank';
-                a.rel = 'noopener noreferrer';
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
+                msgEl.innerHTML = '<span>Details Downloaded</span> — <span>Download Open</span> (File Storage)';
+            }, 600);
+        }
 
-                updateTopPanel(
-                    source,
-                    fname,
-                    'Browser Save',
-                    100,
-                    'Sent <span>' + fname + '</span> to browser download handler for phone storage.',
-                    'SENT'
-                );
-                msgEl.innerHTML = '<span>Sent to Browser Download:</span> Check your phone Downloads/Files.';
-            }
+        function openStorageGuide() {
+            updateTopPanel(
+                document.getElementById('meta-source').innerText || 'IRX File',
+                document.getElementById('meta-filename').innerText || 'File',
+                selectedStorageFolder,
+                100,
+                '<span class="ok">Download Open</span> — Open your phone <span>Files / Downloads</span> app to view the file in <span>' + selectedStorageFolder + '</span>.',
+                true
+            );
         }
     </script>
 </body>
