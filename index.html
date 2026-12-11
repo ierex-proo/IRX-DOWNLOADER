@@ -391,6 +391,40 @@
             font-weight: 600;
         }
 
+        /* Download action area right below valid link status */
+        .dl-action-box {
+            display: none;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed rgba(255, 255, 255, 0.12);
+        }
+
+        .dl-action-box.show {
+            display: block;
+        }
+
+        .btn-download {
+            width: 100%;
+            padding: 11px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            font-size: 0.86rem;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            cursor: pointer;
+            color: #ecfdf5;
+            background: linear-gradient(135deg, #059669, #10b981);
+            transition: transform 0.15s ease, filter 0.2s ease;
+        }
+
+        .btn-download:hover {
+            filter: brightness(1.08);
+        }
+
+        .btn-download:active {
+            transform: scale(0.98);
+        }
+
         footer {
             text-align: center;
             margin-top: 12px;
@@ -412,7 +446,7 @@
 
     <!-- Intro Screen -->
     <div id="intro-screen">
-        <div class="intro-badge">Version 2.0 • Web Edition</div>
+        <div class="intro-badge">Version 2.1 • Web Edition</div>
         <div class="intro-title">IRX Downloader</div>
         <div class="intro-sub">Fast Network & Media Link Workspace</div>
         <div class="intro-loader">
@@ -425,7 +459,7 @@
         <header class="top-header">
             <div class="brand-box">
                 <span class="brand-logo">IRX Downloader</span>
-                <span class="ver-pill">V2</span>
+                <span class="ver-pill">V2.1</span>
             </div>
             <button class="replay-btn" onclick="replayIntro()">Intro</button>
         </header>
@@ -481,9 +515,12 @@
 
             <div class="input-stack">
                 <input type="text" id="ig-input" placeholder="Paste public Instagram link here...">
-                <button class="btn" onclick="handleLinkAction('Instagram (' + igMode + ')', 'ig-input', null, 'ig-msg')">Prepare Instagram Link</button>
+                <button class="btn" onclick="handleLinkAction('Instagram (' + igMode + ')', 'ig-input', null, 'ig-msg', 'ig-dl-box')">Prepare Instagram Link</button>
             </div>
             <div class="status-msg" id="ig-msg"></div>
+            <div class="dl-action-box" id="ig-dl-box">
+                <button class="btn-download" onclick="triggerDownload('ig-input', 'ig-msg')">Download</button>
+            </div>
         </section>
 
         <!-- 3. YOUTUBE -->
@@ -503,9 +540,12 @@
                     <option value="Video 720p (MP4)">Video — 720p (MP4)</option>
                     <option value="Music Audio (MP3)">Music / Audio — High Quality</option>
                 </select>
-                <button class="btn" onclick="handleLinkAction('YouTube', 'yt-input', 'yt-quality', 'yt-msg')">Prepare YouTube Link</button>
+                <button class="btn" onclick="handleLinkAction('YouTube', 'yt-input', 'yt-quality', 'yt-msg', 'yt-dl-box')">Prepare YouTube Link</button>
             </div>
             <div class="status-msg" id="yt-msg"></div>
+            <div class="dl-action-box" id="yt-dl-box">
+                <button class="btn-download" onclick="triggerDownload('yt-input', 'yt-msg')">Download</button>
+            </div>
         </section>
 
         <!-- 4. TELEGRAM -->
@@ -520,9 +560,12 @@
 
             <div class="input-stack">
                 <input type="text" id="tg-input" placeholder="Paste direct / public file URL here...">
-                <button class="btn" onclick="handleDirectLink('tg-input', 'tg-msg')">Open / Fetch File Link</button>
+                <button class="btn" onclick="handleLinkAction('Telegram File', 'tg-input', null, 'tg-msg', 'tg-dl-box')">Prepare File Link</button>
             </div>
             <div class="status-msg" id="tg-msg"></div>
+            <div class="dl-action-box" id="tg-dl-box">
+                <button class="btn-download" onclick="triggerDownload('tg-input', 'tg-msg')">Download</button>
+            </div>
         </section>
 
         <!-- 5. FACEBOOK -->
@@ -541,12 +584,15 @@
                     <option value="HD Video">Facebook Video — HD</option>
                     <option value="SD Video">Facebook Video — Standard</option>
                 </select>
-                <button class="btn" onclick="handleLinkAction('Facebook Video', 'fb-input', 'fb-quality', 'fb-msg')">Prepare Facebook Video</button>
+                <button class="btn" onclick="handleLinkAction('Facebook Video', 'fb-input', 'fb-quality', 'fb-msg', 'fb-dl-box')">Prepare Facebook Video</button>
             </div>
             <div class="status-msg" id="fb-msg"></div>
+            <div class="dl-action-box" id="fb-dl-box">
+                <button class="btn-download" onclick="triggerDownload('fb-input', 'fb-msg')">Download</button>
+            </div>
         </section>
 
-        <footer>IRX Downloader v2 • Static Web Edition</footer>
+        <footer>IRX Downloader v2.1 • Static Web Edition</footer>
     </div>
 
     <script>
@@ -590,7 +636,7 @@
             igMode = type;
         }
 
-        // Pure client-side Ping Check (works directly on GitHub Pages without any backend!)
+        // Pure client-side Ping Check
         async function quickPing() {
             const pingEl = document.getElementById('ping-val');
             const msgEl = document.getElementById('speed-msg');
@@ -659,26 +705,14 @@
             }
         }
 
-        function handleDirectLink(inputId, msgId) {
-            const raw = document.getElementById(inputId).value.trim();
-            const msgEl = document.getElementById(msgId);
-            if (!raw) {
-                msgEl.innerText = 'Please paste a link first.';
-                return;
-            }
-            if (!raw.startsWith('http://') && !raw.startsWith('https://')) {
-                msgEl.innerText = 'Link must start with http:// or https://';
-                return;
-            }
-            msgEl.innerHTML = 'Opening link: <span>' + raw + '</span>';
-            window.open(raw, '_blank');
-        }
-
-        // Pure client-side link validation & queue status (no Python backend needed!)
-        function handleLinkAction(source, inputId, optionId, msgId) {
+        // Validate link & show Download button right below valid link status
+        function handleLinkAction(source, inputId, optionId, msgId, dlBoxId) {
             const link = document.getElementById(inputId).value.trim();
             const option = optionId ? document.getElementById(optionId).value : 'Standard';
             const msgEl = document.getElementById(msgId);
+            const dlBox = document.getElementById(dlBoxId);
+
+            dlBox.classList.remove('show');
 
             if (!link) {
                 msgEl.innerText = 'Please paste a ' + source + ' link first.';
@@ -689,7 +723,20 @@
                 return;
             }
 
-            msgEl.innerHTML = '<span>READY (' + option + '):</span> ' + source + ' link validated.';
+            msgEl.innerHTML = '<span>Link Valid (' + option + '):</span> Ready to proceed.';
+            dlBox.classList.add('show');
+        }
+
+        // Trigger download / open validated link
+        function triggerDownload(inputId, msgId) {
+            const raw = document.getElementById(inputId).value.trim();
+            const msgEl = document.getElementById(msgId);
+            if (!raw || (!raw.startsWith('http://') && !raw.startsWith('https://'))) {
+                msgEl.innerText = 'Invalid URL. Please enter a valid link.';
+                return;
+            }
+            msgEl.innerHTML = '<span>Downloading / Opening:</span> ' + raw;
+            window.open(raw, '_blank', 'noopener,noreferrer');
         }
     </script>
 </body>
