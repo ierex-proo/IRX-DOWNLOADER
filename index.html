@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IRX Downloader v2</title>
+    <title>IRX Downloader v3</title>
     <style>
         :root {
             --bg-dark: #060811;
@@ -180,6 +180,83 @@
 
         .replay-btn:hover {
             background: rgba(255, 255, 255, 0.14);
+        }
+
+        /* Live Transfer Details Panel (Top) */
+        .transfer-panel {
+            background: linear-gradient(145deg, rgba(16, 28, 44, 0.92), rgba(10, 16, 28, 0.95));
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 20px;
+            padding: 16px 18px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+        }
+
+        .transfer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #6ee7b7;
+            letter-spacing: 0.5px;
+        }
+
+        .transfer-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+            font-size: 0.78rem;
+        }
+
+        .meta-cell {
+            background: rgba(5, 8, 18, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 10px;
+            padding: 8px 10px;
+        }
+
+        .meta-label {
+            color: var(--muted);
+            font-size: 0.68rem;
+            display: block;
+        }
+
+        .meta-value {
+            color: var(--text);
+            font-weight: 700;
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .dl-progress-track {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .dl-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #10b981, #22d3ee);
+            transition: width 0.2s ease;
+        }
+
+        .transfer-detail-line {
+            font-size: 0.78rem;
+            color: var(--muted);
+            word-break: break-all;
+        }
+
+        .transfer-detail-line span {
+            color: #34d399;
+            font-weight: 600;
         }
 
         /* Cards */
@@ -391,7 +468,6 @@
             font-weight: 600;
         }
 
-        /* Download action area right below valid link status */
         .dl-action-box {
             display: none;
             margin-top: 10px;
@@ -439,6 +515,9 @@
             .chip-row {
                 grid-template-columns: repeat(2, 1fr);
             }
+            .transfer-meta-grid {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 </head>
@@ -446,9 +525,9 @@
 
     <!-- Intro Screen -->
     <div id="intro-screen">
-        <div class="intro-badge">Version 2.1 • Web Edition</div>
+        <div class="intro-badge">Version 3.0 • Storage Edition</div>
         <div class="intro-title">IRX Downloader</div>
-        <div class="intro-sub">Fast Network & Media Link Workspace</div>
+        <div class="intro-sub">Fast Network & Direct Storage Save</div>
         <div class="intro-loader">
             <div class="intro-loader-bar"></div>
         </div>
@@ -459,10 +538,38 @@
         <header class="top-header">
             <div class="brand-box">
                 <span class="brand-logo">IRX Downloader</span>
-                <span class="ver-pill">V2.1</span>
+                <span class="ver-pill">V3</span>
             </div>
             <button class="replay-btn" onclick="replayIntro()">Intro</button>
         </header>
+
+        <!-- Top Live Download Details & Storage Save Panel -->
+        <section class="transfer-panel" id="top-transfer-panel">
+            <div class="transfer-header">
+                <span>STORAGE DOWNLOAD DETAILS</span>
+                <span id="dl-state-badge">IDLE</span>
+            </div>
+            <div class="transfer-meta-grid">
+                <div class="meta-cell">
+                    <span class="meta-label">SOURCE / MODE</span>
+                    <div class="meta-value" id="meta-source">--</div>
+                </div>
+                <div class="meta-cell">
+                    <span class="meta-label">FILE NAME</span>
+                    <div class="meta-value" id="meta-filename">--</div>
+                </div>
+                <div class="meta-cell">
+                    <span class="meta-label">SIZE / TARGET</span>
+                    <div class="meta-value" id="meta-size">Phone Storage</div>
+                </div>
+            </div>
+            <div class="dl-progress-track">
+                <div class="dl-progress-fill" id="dl-progress-bar"></div>
+            </div>
+            <div class="transfer-detail-line" id="top-transfer-info">
+                Paste a link below, verify it, and tap <span>Download</span> to save directly to phone storage.
+            </div>
+        </section>
 
         <!-- 1. TOP: Network Speed -->
         <section class="card speed-card">
@@ -519,7 +626,7 @@
             </div>
             <div class="status-msg" id="ig-msg"></div>
             <div class="dl-action-box" id="ig-dl-box">
-                <button class="btn-download" onclick="triggerDownload('ig-input', 'ig-msg')">Download</button>
+                <button class="btn-download" onclick="saveToPhoneStorage('Instagram (' + igMode + ')', 'ig-input', 'ig-msg')">Download</button>
             </div>
         </section>
 
@@ -544,7 +651,7 @@
             </div>
             <div class="status-msg" id="yt-msg"></div>
             <div class="dl-action-box" id="yt-dl-box">
-                <button class="btn-download" onclick="triggerDownload('yt-input', 'yt-msg')">Download</button>
+                <button class="btn-download" onclick="saveToPhoneStorage('YouTube', 'yt-input', 'yt-msg')">Download</button>
             </div>
         </section>
 
@@ -564,7 +671,7 @@
             </div>
             <div class="status-msg" id="tg-msg"></div>
             <div class="dl-action-box" id="tg-dl-box">
-                <button class="btn-download" onclick="triggerDownload('tg-input', 'tg-msg')">Download</button>
+                <button class="btn-download" onclick="saveToPhoneStorage('Telegram File', 'tg-input', 'tg-msg')">Download</button>
             </div>
         </section>
 
@@ -588,17 +695,16 @@
             </div>
             <div class="status-msg" id="fb-msg"></div>
             <div class="dl-action-box" id="fb-dl-box">
-                <button class="btn-download" onclick="triggerDownload('fb-input', 'fb-msg')">Download</button>
+                <button class="btn-download" onclick="saveToPhoneStorage('Facebook Video', 'fb-input', 'fb-msg')">Download</button>
             </div>
         </section>
 
-        <footer>IRX Downloader v2.1 • Static Web Edition</footer>
+        <footer>IRX Downloader v3 • Direct Phone Storage Edition</footer>
     </div>
 
     <script>
         let igMode = 'Reel';
 
-        // Intro dismissal
         function runIntroSequence() {
             const intro = document.getElementById('intro-screen');
             intro.classList.remove('hidden');
@@ -636,7 +742,36 @@
             igMode = type;
         }
 
-        // Pure client-side Ping Check
+        function updateTopPanel(source, filename, sizeText, progressPct, detailHtml, badgeText) {
+            document.getElementById('meta-source').innerText = source;
+            document.getElementById('meta-filename').innerText = filename;
+            document.getElementById('meta-size').innerText = sizeText;
+            document.getElementById('dl-progress-bar').style.width = progressPct + '%';
+            document.getElementById('top-transfer-info').innerHTML = detailHtml;
+            if (badgeText) {
+                document.getElementById('dl-state-badge').innerText = badgeText;
+            }
+        }
+
+        function extractFileName(urlStr, fallbackName) {
+            try {
+                const u = new URL(urlStr);
+                const lastSeg = u.pathname.split('/').filter(Boolean).pop();
+                if (lastSeg && lastSeg.includes('.')) {
+                    return decodeURIComponent(lastSeg.split('?')[0]);
+                }
+            } catch (e) {}
+            return fallbackName;
+        }
+
+        function formatBytes(bytes) {
+            if (!bytes || bytes <= 0) return 'Unknown Size';
+            const kb = bytes / 1024;
+            if (kb < 1024) return kb.toFixed(1) + ' KB';
+            const mb = kb / 1024;
+            return mb.toFixed(2) + ' MB';
+        }
+
         async function quickPing() {
             const pingEl = document.getElementById('ping-val');
             const msgEl = document.getElementById('speed-msg');
@@ -653,7 +788,6 @@
             }
         }
 
-        // Pure client-side Real Speed Test via Cloudflare CDN
         async function startSpeedTest() {
             const btn = document.getElementById('speed-btn');
             const valEl = document.getElementById('speed-val');
@@ -705,7 +839,6 @@
             }
         }
 
-        // Validate link & show Download button right below valid link status
         function handleLinkAction(source, inputId, optionId, msgId, dlBoxId) {
             const link = document.getElementById(inputId).value.trim();
             const option = optionId ? document.getElementById(optionId).value : 'Standard';
@@ -723,20 +856,86 @@
                 return;
             }
 
-            msgEl.innerHTML = '<span>Link Valid (' + option + '):</span> Ready to proceed.';
+            const fname = extractFileName(link, 'IRX_Media_File.bin');
+            msgEl.innerHTML = '<span>Link Valid (' + option + '):</span> Ready to save to phone storage.';
             dlBox.classList.add('show');
+
+            updateTopPanel(
+                source + ' • ' + option,
+                fname,
+                'Phone Storage',
+                20,
+                'Validated URL: <span>' + link + '</span>',
+                'VALIDATED'
+            );
         }
 
-        // Trigger download / open validated link
-        function triggerDownload(inputId, msgId) {
+        // Direct Blob/Anchor save to phone storage when accessible; fallback to direct browser file fetch
+        async function saveToPhoneStorage(source, inputId, msgId) {
             const raw = document.getElementById(inputId).value.trim();
             const msgEl = document.getElementById(msgId);
+
             if (!raw || (!raw.startsWith('http://') && !raw.startsWith('https://'))) {
                 msgEl.innerText = 'Invalid URL. Please enter a valid link.';
                 return;
             }
-            msgEl.innerHTML = '<span>Downloading / Opening:</span> ' + raw;
-            window.open(raw, '_blank', 'noopener,noreferrer');
+
+            const fname = extractFileName(raw, 'IRX_' + Date.now() + '.bin');
+            updateTopPanel(
+                source,
+                fname,
+                'Fetching...',
+                45,
+                'Saving <span>' + fname + '</span> to device storage...',
+                'SAVING'
+            );
+            msgEl.innerHTML = '<span>Saving to phone storage:</span> ' + fname;
+
+            try {
+                const resp = await fetch(raw);
+                if (!resp.ok) throw new Error('Direct fetch restricted');
+                const blob = await resp.blob();
+                const blobUrl = URL.createObjectURL(blob);
+
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = fname;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+
+                const sizeLabel = formatBytes(blob.size);
+                updateTopPanel(
+                    source,
+                    fname,
+                    sizeLabel,
+                    100,
+                    'Saved <span>' + fname + '</span> (' + sizeLabel + ') to phone Downloads/Storage.',
+                    'SAVED'
+                );
+                msgEl.innerHTML = '<span>Downloaded to Storage:</span> ' + fname + ' (' + sizeLabel + ')';
+            } catch (err) {
+                // Cross-origin platforms block direct JS blob read; trigger direct browser download/open
+                const a = document.createElement('a');
+                a.href = raw;
+                a.download = fname;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+
+                updateTopPanel(
+                    source,
+                    fname,
+                    'Browser Save',
+                    100,
+                    'Sent <span>' + fname + '</span> to browser download handler for phone storage.',
+                    'SENT'
+                );
+                msgEl.innerHTML = '<span>Sent to Browser Download:</span> Check your phone Downloads/Files.';
+            }
         }
     </script>
 </body>
