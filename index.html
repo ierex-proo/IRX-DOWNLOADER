@@ -3,1047 +3,1284 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IRX Downloader v3</title>
+    <title>irx.web // Terminal Workspace</title>
     <style>
         :root {
-            --bg-dark: #060811;
-            --bg-card: rgba(17, 22, 39, 0.78);
-            --bg-input: rgba(8, 11, 22, 0.9);
-            --border: rgba(255, 255, 255, 0.1);
-            --border-focus: #6366f1;
-            --text: #f8fafc;
-            --muted: #94a3b8;
-            --accent-1: #6366f1;
-            --accent-2: #ec4899;
-            --accent-3: #06b6d4;
-            --success: #10b981;
+            --bg: #030303;
+            --panel: rgba(12, 12, 12, 0.92);
+            --border: rgba(255, 255, 255, 0.22);
+            --border-bright: rgba(255, 255, 255, 0.65);
+            --text: #f5f5f5;
+            --muted: #8a8a8a;
+            --dim: #454545;
+            --glow: 0 0 12px rgba(255, 255, 255, 0.18);
         }
 
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+            font-family: 'Courier New', Courier, 'Lucida Console', monospace;
         }
 
         body {
-            background-color: var(--bg-dark);
-            background-image:
-                radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.18), transparent 40%),
-                radial-gradient(circle at 85% 20%, rgba(236, 72, 153, 0.16), transparent 40%),
-                radial-gradient(circle at 50% 85%, rgba(6, 182, 212, 0.14), transparent 45%);
+            background-color: var(--bg);
             color: var(--text);
             min-height: 100vh;
-            padding: 18px 16px 40px;
             overflow-x: hidden;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 26px 26px;
         }
 
-        /* Intro Splash Overlay */
-        #intro-screen {
+        body::after {
+            content: "";
             position: fixed;
             inset: 0;
-            background: radial-gradient(circle at center, #111833 0%, #05070f 100%);
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                to bottom,
+                rgba(255, 255, 255, 0.018) 0px,
+                rgba(255, 255, 255, 0.018) 1px,
+                transparent 1px,
+                transparent 3px
+            );
+            z-index: 9000;
+        }
+
+        /* Boot Intro Overlay (eDEX-UI style Monochrome) */
+        #boot-screen {
+            position: fixed;
+            inset: 0;
+            background: #000000;
+            z-index: 9999;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            z-index: 9999;
-            transition: opacity 0.65s ease, visibility 0.65s ease;
+            padding: 24px;
+            transition: opacity 0.6s ease, visibility 0.6s ease;
         }
 
-        #intro-screen.hidden {
+        #boot-screen.hidden {
             opacity: 0;
             visibility: hidden;
             pointer-events: none;
         }
 
-        .intro-badge {
-            font-size: 0.75rem;
-            letter-spacing: 3px;
-            text-transform: uppercase;
-            color: var(--accent-3);
-            background: rgba(6, 182, 212, 0.12);
-            border: 1px solid rgba(6, 182, 212, 0.35);
-            padding: 5px 14px;
-            border-radius: 999px;
-            margin-bottom: 14px;
-            animation: fadeUp 0.7s ease forwards;
+        .boot-frame {
+            border: 1px solid var(--border-bright);
+            padding: 26px 32px;
+            max-width: 560px;
+            width: 100%;
+            background: #050505;
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.12);
+            position: relative;
         }
 
-        .intro-title {
-            font-size: clamp(2.2rem, 7vw, 3.8rem);
-            font-weight: 900;
-            letter-spacing: 2px;
-            background: linear-gradient(135deg, #ffffff 10%, #818cf8 50%, #f472b6 90%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            text-align: center;
-            animation: zoomIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-
-        .intro-sub {
-            margin-top: 8px;
+        .boot-frame::before {
+            content: "[ SYS.BOOT // MONOCHROME KERNEL ]";
+            position: absolute;
+            top: -10px;
+            left: 14px;
+            background: #000;
+            padding: 0 8px;
+            font-size: 0.72rem;
             color: var(--muted);
-            font-size: 0.9rem;
-            letter-spacing: 1px;
-            animation: fadeUp 1s ease forwards;
+            letter-spacing: 2px;
         }
 
-        .intro-loader {
-            width: 180px;
-            height: 4px;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 999px;
-            margin-top: 24px;
+        .boot-title {
+            font-size: clamp(2.2rem, 7vw, 3.6rem);
+            font-weight: 900;
+            letter-spacing: 6px;
+            text-align: center;
+            color: #ffffff;
+            text-shadow: 0 0 18px rgba(255, 255, 255, 0.55);
+            margin-bottom: 8px;
+            animation: glitchFlicker 1.4s infinite alternate;
+        }
+
+        .boot-sub {
+            text-align: center;
+            font-size: 0.76rem;
+            letter-spacing: 3px;
+            color: var(--muted);
+            margin-bottom: 14px;
+        }
+
+        .boot-code-dump {
+            font-size: 0.7rem;
+            color: #d4d4d4;
+            line-height: 1.42;
+            min-height: 112px;
+            max-height: 128px;
             overflow: hidden;
+            border-top: 1px dashed var(--dim);
+            border-bottom: 1px dashed var(--dim);
+            padding: 8px 0;
+            white-space: pre-wrap;
+            word-break: break-all;
         }
 
-        .intro-loader-bar {
+        .boot-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            gap: 10px;
+        }
+
+        .boot-bar-wrap {
+            flex: 1;
+            height: 6px;
+            border: 1px solid var(--border-bright);
+            padding: 1px;
+        }
+
+        .boot-bar-fill {
             height: 100%;
             width: 0%;
-            background: linear-gradient(90deg, var(--accent-1), var(--accent-2), var(--accent-3));
-            animation: loadBar 1.8s ease-in-out forwards;
+            background: #ffffff;
+            animation: bootFill 2.8s ease-out forwards;
         }
 
-        @keyframes loadBar {
+        .boot-action-btn {
+            background: #ffffff;
+            color: #000000;
+            border: 1px solid #ffffff;
+            padding: 4px 10px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+            letter-spacing: 1px;
+        }
+
+        @keyframes bootFill {
             0% { width: 0%; }
-            60% { width: 75%; }
+            45% { width: 58%; }
+            85% { width: 92%; }
             100% { width: 100%; }
         }
 
-        @keyframes zoomIn {
-            0% { opacity: 0; transform: scale(0.85); }
-            100% { opacity: 1; transform: scale(1); }
+        @keyframes glitchFlicker {
+            0% { opacity: 0.94; transform: skewX(0deg); }
+            50% { opacity: 1; transform: skewX(-0.8deg); }
+            100% { opacity: 0.96; transform: skewX(0.6deg); }
         }
 
-        @keyframes fadeUp {
-            0% { opacity: 0; transform: translateY(10px); }
-            100% { opacity: 1; transform: translateY(0); }
-        }
-
-        /* Main Container */
-        .app-wrap {
-            max-width: 680px;
-            margin: 0 auto;
-            display: flex;
-            flex-direction: column;
-            gap: 18px;
-        }
-
-        /* Top Header */
-        .top-header {
+        /* Top HUD Header */
+        .hud-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 14px 18px;
-            background: var(--bg-card);
-            backdrop-filter: blur(14px);
-            border: 1px solid var(--border);
-            border-radius: 18px;
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border-bright);
+            background: rgba(5, 5, 5, 0.96);
+            position: sticky;
+            top: 0;
+            z-index: 100;
         }
 
-        .brand-box {
+        .hud-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .hud-logo {
+            font-size: 1.3rem;
+            font-weight: 900;
+            letter-spacing: 4px;
+            color: #ffffff;
+            text-shadow: var(--glow);
+        }
+
+        .hud-tag {
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border: 1px solid var(--border-bright);
+            color: #d4d4d4;
+            letter-spacing: 1.5px;
+        }
+
+        .hud-right {
             display: flex;
             align-items: center;
             gap: 10px;
+            font-size: 0.78rem;
+            color: #d4d4d4;
         }
 
-        .brand-logo {
-            font-size: 1.35rem;
-            font-weight: 900;
-            letter-spacing: 1px;
-            background: linear-gradient(135deg, #818cf8, #f472b6);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .ver-pill {
-            font-size: 0.7rem;
-            font-weight: 700;
-            padding: 3px 8px;
-            border-radius: 999px;
-            background: rgba(99, 102, 241, 0.2);
-            color: #a5b4fc;
-            border: 1px solid rgba(99, 102, 241, 0.35);
-        }
-
-        .header-actions {
-            display: flex;
-            gap: 8px;
-        }
-
-        .replay-btn {
-            background: rgba(255, 255, 255, 0.06);
-            color: var(--text);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 6px 11px;
-            font-size: 0.75rem;
+        .hud-btn {
+            background: transparent;
+            color: #ffffff;
+            border: 1px solid var(--border-bright);
+            padding: 4px 10px;
+            font-size: 0.72rem;
             cursor: pointer;
-            transition: 0.2s;
+            letter-spacing: 1px;
+            transition: 0.15s;
         }
 
-        .replay-btn:hover {
-            background: rgba(255, 255, 255, 0.14);
+        .hud-btn:hover, .hud-btn.active {
+            background: #ffffff;
+            color: #000000;
         }
 
-        /* Top Download & Storage Status Panel */
-        .transfer-panel {
-            background: linear-gradient(145deg, rgba(16, 28, 44, 0.92), rgba(10, 16, 28, 0.95));
-            border: 1px solid rgba(16, 185, 129, 0.32);
-            border-radius: 20px;
-            padding: 16px 18px;
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+        /* 3-Column eDEX-UI Style Deck */
+        .deck-grid {
+            display: grid;
+            grid-template-columns: 310px 1fr 410px;
+            gap: 12px;
+            padding: 12px;
+            min-height: calc(100vh - 48px);
         }
 
-        .transfer-header {
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.03);
+        }
+
+        .panel::before, .panel::after {
+            content: "";
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-color: #ffffff;
+            border-style: solid;
+            pointer-events: none;
+        }
+
+        .panel::before {
+            top: -1px;
+            left: -1px;
+            border-width: 2px 0 0 2px;
+        }
+
+        .panel::after {
+            bottom: -1px;
+            right: -1px;
+            border-width: 0 2px 2px 0;
+        }
+
+        .panel-head {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 10px;
-            font-size: 0.85rem;
+            padding: 7px 12px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.04);
+            font-size: 0.73rem;
+            letter-spacing: 2px;
             font-weight: 700;
-            color: #6ee7b7;
-            letter-spacing: 0.5px;
+            color: #ffffff;
         }
 
-        .storage-pill {
-            font-size: 0.72rem;
-            padding: 3px 10px;
-            border-radius: 999px;
-            background: rgba(16, 185, 129, 0.16);
-            color: #34d399;
-            border: 1px solid rgba(16, 185, 129, 0.35);
-        }
-
-        .transfer-meta-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            margin-bottom: 10px;
-            font-size: 0.78rem;
-        }
-
-        .meta-cell {
-            background: rgba(5, 8, 18, 0.7);
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            border-radius: 10px;
-            padding: 8px 10px;
-        }
-
-        .meta-label {
+        .panel-head span.sub {
             color: var(--muted);
             font-size: 0.68rem;
-            display: block;
+            letter-spacing: 1px;
         }
 
-        .meta-value {
-            color: var(--text);
-            font-weight: 700;
-            margin-top: 2px;
+        /* LEFT COLUMN: Rotating B&W Earth Globe + Scrolling Code Stream */
+        .left-col {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .globe-box {
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #earth-canvas {
+            width: 240px;
+            height: 240px;
+            display: block;
+            filter: contrast(1.2) drop-shadow(0 0 10px rgba(255, 255, 255, 0.2));
+        }
+
+        .globe-coords {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.68rem;
+            color: var(--muted);
+            border-top: 1px dashed var(--dim);
+            padding-top: 8px;
+            margin-top: 8px;
+        }
+
+        .stream-panel {
+            flex: 1;
+            min-height: 260px;
+        }
+
+        .code-stream {
+            padding: 10px 12px;
+            font-size: 0.72rem;
+            line-height: 1.48;
+            color: #d4d4d4;
+            overflow: hidden;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            max-height: 360px;
+        }
+
+        .code-line {
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+            opacity: 0.88;
         }
 
-        .dl-progress-track {
-            width: 100%;
-            height: 6px;
-            background: rgba(255, 255, 255, 0.08);
-            border-radius: 999px;
-            overflow: hidden;
-            margin-bottom: 8px;
-        }
-
-        .dl-progress-fill {
-            height: 100%;
-            width: 0%;
-            background: linear-gradient(90deg, #10b981, #22d3ee);
-            transition: width 0.25s ease;
-        }
-
-        .transfer-detail-line {
-            font-size: 0.8rem;
-            color: var(--muted);
-            word-break: break-all;
-        }
-
-        .transfer-detail-line span.ok {
-            color: #34d399;
+        .code-line.bright {
+            color: #ffffff;
             font-weight: 700;
         }
 
-        .transfer-detail-line span.warn {
-            color: #fbbf24;
-            font-weight: 700;
-        }
-
-        .open-file-bar {
-            display: none;
-            margin-top: 10px;
-        }
-
-        .open-file-bar.show {
+        /* CENTER COLUMN: System Telemetry + Visualizer + Quick Notes/Scratchpad */
+        .center-col {
             display: flex;
-            gap: 8px;
-        }
-
-        .btn-open-storage {
-            flex: 1;
-            padding: 9px 14px;
-            border-radius: 10px;
-            border: 1px solid rgba(34, 211, 238, 0.4);
-            background: rgba(6, 182, 212, 0.16);
-            color: #67e8f9;
-            font-size: 0.8rem;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        /* Cards */
-        .card {
-            background: var(--bg-card);
-            backdrop-filter: blur(16px);
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            padding: 20px;
-            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-        }
-
-        /* Network Speed Card (Top) */
-        .speed-card {
-            background: linear-gradient(145deg, rgba(24, 31, 58, 0.88), rgba(14, 18, 34, 0.92));
-            border: 1px solid rgba(129, 140, 248, 0.28);
-        }
-
-        .card-top-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 14px;
-        }
-
-        .card-heading {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 1.05rem;
-            font-weight: 700;
-        }
-
-        .icon-badge {
-            width: 34px;
-            height: 34px;
-            border-radius: 10px;
-            display: grid;
-            place-items: center;
-            font-weight: 800;
-            font-size: 0.85rem;
-        }
-
-        .badge-speed { background: rgba(6, 182, 212, 0.18); color: #22d3ee; }
-        .badge-ig { background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(236, 72, 153, 0.25)); color: #f472b6; }
-        .badge-yt { background: rgba(239, 68, 68, 0.2); color: #f87171; }
-        .badge-tg { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
-        .badge-fb { background: rgba(59, 130, 246, 0.22); color: #60a5fa; }
-
-        .live-pill {
-            font-size: 0.72rem;
-            padding: 4px 10px;
-            border-radius: 999px;
-            background: rgba(16, 185, 129, 0.15);
-            color: #34d399;
-            border: 1px solid rgba(16, 185, 129, 0.3);
-            font-weight: 600;
-        }
-
-        .speed-hero {
-            display: flex;
-            align-items: baseline;
-            justify-content: space-between;
-            flex-wrap: wrap;
+            flex-direction: column;
             gap: 12px;
-            padding: 14px 16px;
-            border-radius: 14px;
-            background: rgba(5, 8, 18, 0.65);
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            margin-bottom: 12px;
         }
 
-        .speed-readout {
-            font-size: 2.5rem;
-            font-weight: 800;
-            letter-spacing: -1px;
-            color: #ffffff;
-        }
-
-        .speed-unit {
-            font-size: 0.9rem;
-            color: var(--muted);
-            font-weight: 600;
-            margin-left: 4px;
-        }
-
-        .mini-stats {
-            display: flex;
-            gap: 14px;
-            font-size: 0.82rem;
-            color: var(--muted);
-        }
-
-        .mini-stats strong {
-            color: var(--text);
-        }
-
-        .meter-track {
-            width: 100%;
-            height: 7px;
-            background: rgba(255, 255, 255, 0.08);
-            border-radius: 999px;
-            overflow: hidden;
-            margin-bottom: 14px;
-        }
-
-        .meter-fill {
-            height: 100%;
-            width: 0%;
-            background: linear-gradient(90deg, var(--accent-3), var(--accent-1), var(--accent-2));
-            border-radius: 999px;
-            transition: width 0.2s ease;
-        }
-
-        .btn-row {
+        .telemetry-grid {
             display: grid;
-            grid-template-columns: 1.5fr 1fr;
+            grid-template-columns: repeat(3, 1fr);
             gap: 10px;
+            padding: 12px;
         }
 
-        /* Form Controls */
-        .chip-row {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 8px;
-            margin-bottom: 12px;
-        }
-
-        .chip {
-            padding: 8px 6px;
-            border-radius: 10px;
-            background: var(--bg-input);
+        .stat-box {
             border: 1px solid var(--border);
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.65);
+        }
+
+        .stat-label {
+            font-size: 0.68rem;
             color: var(--muted);
-            font-size: 0.78rem;
-            font-weight: 600;
-            text-align: center;
-            cursor: pointer;
-            transition: 0.2s;
+            letter-spacing: 1.5px;
         }
 
-        .chip.active {
-            background: linear-gradient(135deg, rgba(99, 102, 241, 0.28), rgba(236, 72, 153, 0.28));
-            border-color: #a5b4fc;
+        .stat-val {
+            font-size: 1.35rem;
+            font-weight: 900;
             color: #ffffff;
+            margin: 4px 0;
         }
 
-        .input-stack {
+        .stat-bar {
+            width: 100%;
+            height: 4px;
+            background: #1a1a1a;
+        }
+
+        .stat-bar-inner {
+            height: 100%;
+            background: #ffffff;
+            width: 50%;
+            transition: width 0.5s ease;
+        }
+
+        .radar-wrap {
+            padding: 12px;
             display: flex;
             flex-direction: column;
             gap: 10px;
         }
 
-        input[type="text"], select {
+        #wave-canvas {
             width: 100%;
-            padding: 12px 14px;
-            border-radius: 12px;
-            background: var(--bg-input);
+            height: 120px;
             border: 1px solid var(--border);
-            color: var(--text);
-            font-size: 0.9rem;
-            outline: none;
-            transition: border-color 0.2s, box-shadow 0.2s;
-        }
-
-        input[type="text"]:focus, select:focus {
-            border-color: var(--border-focus);
-            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
-        }
-
-        .btn {
-            width: 100%;
-            padding: 12px 16px;
-            border-radius: 12px;
-            border: none;
-            font-size: 0.88rem;
-            font-weight: 700;
-            letter-spacing: 0.4px;
-            cursor: pointer;
-            color: #ffffff;
-            background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
-            transition: transform 0.15s ease, filter 0.2s ease;
-        }
-
-        .btn:hover {
-            filter: brightness(1.08);
-        }
-
-        .btn:active {
-            transform: scale(0.98);
-        }
-
-        .btn-secondary {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid var(--border);
-            color: var(--text);
-        }
-
-        .status-msg {
-            margin-top: 10px;
-            font-size: 0.8rem;
-            color: var(--muted);
-            min-height: 18px;
-            word-break: break-all;
-        }
-
-        .status-msg span {
-            color: #34d399;
-            font-weight: 600;
-        }
-
-        .dl-action-box {
-            display: none;
-            margin-top: 10px;
-            padding-top: 10px;
-            border-top: 1px dashed rgba(255, 255, 255, 0.12);
-        }
-
-        .dl-action-box.show {
+            background: #020202;
             display: block;
         }
 
-        .btn-download {
+        .scratch-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .scratch-area {
+            flex: 1;
             width: 100%;
-            padding: 11px 16px;
-            border-radius: 12px;
-            border: 1px solid rgba(16, 185, 129, 0.45);
-            font-size: 0.86rem;
-            font-weight: 700;
-            letter-spacing: 0.4px;
+            min-height: 150px;
+            background: #040404;
+            color: #e5e5e5;
+            border: none;
+            padding: 12px;
+            font-size: 0.82rem;
+            line-height: 1.5;
+            resize: none;
+            outline: none;
+        }
+
+        /* RIGHT COLUMN: Termux Style Coding & Execution Workspace */
+        .right-col {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .termux-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #020202;
+            border: 1px solid var(--border-bright);
+        }
+
+        .termux-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--border);
+            background: #0a0a0a;
+        }
+
+        .t-btn {
+            background: #111111;
+            color: #ffffff;
+            border: 1px solid var(--border-bright);
+            padding: 5px 9px;
+            font-size: 0.72rem;
             cursor: pointer;
-            color: #ecfdf5;
-            background: linear-gradient(135deg, #059669, #10b981);
-            transition: transform 0.15s ease, filter 0.2s ease;
+            letter-spacing: 0.8px;
+            transition: 0.15s;
         }
 
-        .btn-download:hover {
-            filter: brightness(1.08);
+        .t-btn:hover {
+            background: #ffffff;
+            color: #000000;
         }
 
-        .btn-download:active {
-            transform: scale(0.98);
+        .t-btn.primary {
+            background: #ffffff;
+            color: #000000;
+            font-weight: 700;
         }
 
-        footer {
-            text-align: center;
-            margin-top: 12px;
-            font-size: 0.78rem;
+        .t-btn.primary:hover {
+            background: #d4d4d4;
+        }
+
+        .file-banner {
+            padding: 6px 12px;
+            font-size: 0.72rem;
             color: var(--muted);
+            border-bottom: 1px dashed var(--dim);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
-        @media (max-width: 520px) {
-            .btn-row {
+        .file-banner strong {
+            color: #ffffff;
+        }
+
+        .termux-editor {
+            width: 100%;
+            flex: 1;
+            min-height: 240px;
+            background: #030303;
+            color: #ffffff;
+            border: none;
+            padding: 12px;
+            font-size: 0.83rem;
+            line-height: 1.52;
+            resize: none;
+            outline: none;
+            tab-size: 4;
+        }
+
+        .termux-console {
+            border-top: 1px solid var(--border-bright);
+            background: #000000;
+            padding: 10px 12px;
+            min-height: 155px;
+            max-height: 210px;
+            overflow-y: auto;
+            font-size: 0.76rem;
+            line-height: 1.48;
+        }
+
+        .console-line {
+            margin-bottom: 4px;
+            word-break: break-word;
+        }
+
+        .prompt-prefix {
+            color: #ffffff;
+            font-weight: 700;
+        }
+
+        .termux-cmd-row {
+            display: flex;
+            align-items: center;
+            border-top: 1px solid var(--border);
+            background: #050505;
+            padding: 6px 10px;
+            gap: 6px;
+        }
+
+        .termux-cmd-row span {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .termux-cmd-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            font-size: 0.8rem;
+            outline: none;
+        }
+
+        #preview-modal {
+            display: none;
+            position: fixed;
+            inset: 24px;
+            background: #000000;
+            border: 2px solid #ffffff;
+            z-index: 9500;
+            flex-direction: column;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.9);
+        }
+
+        #preview-modal.open {
+            display: flex;
+        }
+
+        .preview-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 14px;
+            background: #111111;
+            border-bottom: 1px solid #ffffff;
+            font-size: 0.78rem;
+            letter-spacing: 1.5px;
+        }
+
+        #preview-frame {
+            flex: 1;
+            width: 100%;
+            border: none;
+            background: #ffffff;
+        }
+
+        @media (max-width: 1080px) {
+            .deck-grid {
                 grid-template-columns: 1fr;
             }
-            .chip-row {
-                grid-template-columns: repeat(2, 1fr);
-            }
-            .transfer-meta-grid {
-                grid-template-columns: 1fr;
+            #earth-canvas {
+                width: 210px;
+                height: 210px;
             }
         }
     </style>
 </head>
 <body>
 
-    <!-- Hidden storage folder/file picker input for initial "Allow Storage" step -->
-    <input type="file" id="storage-picker" webkitdirectory directory multiple style="display:none;" onchange="onStorageSelected(event)">
+    <input type="file" id="code-file-loader" accept=".html,.htm,.js,.css,.py,.sh,.txt,.json,.md" style="display:none;" onchange="loadFileIntoTermux(event)">
 
-    <!-- Intro Screen -->
-    <div id="intro-screen">
-        <div class="intro-badge">Version 3.0 • Storage Edition</div>
-        <div class="intro-title">IRX Downloader</div>
-        <div class="intro-sub">Fast Network & Phone Storage Saver</div>
-        <div class="intro-loader">
-            <div class="intro-loader-bar"></div>
+    <!-- Boot Intro Screen with Code Burst & Sound -->
+    <div id="boot-screen" onclick="unlockAndPlayBootSound()">
+        <div class="boot-frame">
+            <div class="boot-title">IRX.web</div>
+            <div class="boot-sub">MONOCHROME HACKER WORKSPACE // EDEX-MODE</div>
+            <div class="boot-code-dump" id="boot-code-dump"></div>
+            <div class="boot-controls">
+                <div class="boot-bar-wrap">
+                    <div class="boot-bar-fill" id="boot-bar-fill"></div>
+                </div>
+                <button class="boot-action-btn" onclick="event.stopPropagation(); triggerIntroAndCodeSequence();">SOUND / START</button>
+            </div>
         </div>
     </div>
 
-    <div class="app-wrap">
-        <!-- Header -->
-        <header class="top-header">
-            <div class="brand-box">
-                <span class="brand-logo">IRX Downloader</span>
-                <span class="ver-pill">V3</span>
-            </div>
-            <div class="header-actions">
-                <button class="replay-btn" onclick="requestStorageAllow()">Allow Storage</button>
-                <button class="replay-btn" onclick="replayIntro()">Intro</button>
-            </div>
-        </header>
+    <!-- Top HUD Bar -->
+    <header class="hud-header">
+        <div class="hud-brand">
+            <span class="hud-logo">irx.web</span>
+            <span class="hud-tag">SYS // ACTIVE</span>
+        </div>
+        <div class="hud-right">
+            <span id="hud-clock">00:00:00</span>
+            <button class="hud-btn active" id="sound-toggle-btn" onclick="toggleSound()">SFX: ON</button>
+            <button class="hud-btn" onclick="triggerIntroAndCodeSequence()">REBOOT</button>
+        </div>
+    </header>
 
-        <!-- Top Live Download & Storage Details Panel -->
-        <section class="transfer-panel" id="top-transfer-panel">
-            <div class="transfer-header">
-                <span>DOWNLOAD DETAILS</span>
-                <span class="storage-pill" id="storage-status-pill">STORAGE: ALLOW REQUIRED</span>
-            </div>
-            <div class="transfer-meta-grid">
-                <div class="meta-cell">
-                    <span class="meta-label">SOURCE / MODE</span>
-                    <div class="meta-value" id="meta-source">--</div>
+    <!-- Main 3-Column Hacker Dashboard -->
+    <main class="deck-grid">
+
+        <!-- LEFT: Top Rotating B&W Earth + Bottom Live Running Code -->
+        <section class="left-col">
+            <div class="panel">
+                <div class="panel-head">
+                    <span>GLOBAL ORBIT // EARTH</span>
+                    <span class="sub">3D WIREFRAME</span>
                 </div>
-                <div class="meta-cell">
-                    <span class="meta-label">FILE NAME</span>
-                    <div class="meta-value" id="meta-filename">--</div>
+                <div class="globe-box">
+                    <canvas id="earth-canvas" width="260" height="260"></canvas>
+                    <div class="globe-coords">
+                        <span>LAT: 10.8505° N</span>
+                        <span>LON: 76.2711° E</span>
+                        <span>ROT: 360°</span>
+                    </div>
                 </div>
-                <div class="meta-cell">
-                    <span class="meta-label">STORAGE FOLDER</span>
-                    <div class="meta-value" id="meta-folder">Not Selected</div>
+            </div>
+
+            <div class="panel stream-panel">
+                <div class="panel-head">
+                    <span>LIVE CODE STREAM</span>
+                    <span class="sub">STDOUT // AUTO</span>
                 </div>
-            </div>
-            <div class="dl-progress-track">
-                <div class="dl-progress-fill" id="dl-progress-bar"></div>
-            </div>
-            <div class="transfer-detail-line" id="top-transfer-info">
-                Tap <span class="warn">Allow Storage</span> to select your phone storage folder first.
-            </div>
-            <div class="open-file-bar" id="open-file-bar">
-                <button class="btn-open-storage" onclick="openStorageGuide()">Download Open — View File Storage</button>
+                <div class="code-stream" id="code-stream"></div>
             </div>
         </section>
 
-        <!-- 1. TOP: Network Speed -->
-        <section class="card speed-card">
-            <div class="card-top-row">
-                <div class="card-heading">
-                    <div class="icon-badge badge-speed">⚡</div>
-                    <span>Network Speed</span>
+        <!-- CENTER: System Telemetry, Signal Wave & Operator Scratchpad -->
+        <section class="center-col">
+            <div class="panel">
+                <div class="panel-head">
+                    <span>CORE TELEMETRY</span>
+                    <span class="sub">MONOCHROME HUD</span>
                 </div>
-                <span class="live-pill" id="net-status">READY</span>
-            </div>
-
-            <div class="speed-hero">
-                <div>
-                    <span class="speed-readout" id="speed-val">0.00</span>
-                    <span class="speed-unit">Mbps</span>
+                <div class="telemetry-grid">
+                    <div class="stat-box">
+                        <div class="stat-label">CPU LOAD</div>
+                        <div class="stat-val" id="cpu-val">34%</div>
+                        <div class="stat-bar"><div class="stat-bar-inner" id="cpu-bar" style="width:34%"></div></div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">MEM ALLOC</div>
+                        <div class="stat-val" id="ram-val">61%</div>
+                        <div class="stat-bar"><div class="stat-bar-inner" id="ram-bar" style="width:61%"></div></div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">UPTIME</div>
+                        <div class="stat-val" id="uptime-val">00:00</div>
+                        <div class="stat-bar"><div class="stat-bar-inner" style="width:100%"></div></div>
+                    </div>
                 </div>
-                <div class="mini-stats">
-                    <div>Ping: <strong id="ping-val">-- ms</strong></div>
-                    <div>Type: <strong id="conn-type">--</strong></div>
+                <div class="radar-wrap">
+                    <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--muted);">
+                        <span>OSCILLOSCOPE // SIGNAL WAVE</span>
+                        <span>FREQ: 440Hz // LOCKED</span>
+                    </div>
+                    <canvas id="wave-canvas" width="520" height="120"></canvas>
                 </div>
             </div>
 
-            <div class="meter-track">
-                <div class="meter-fill" id="speed-bar"></div>
-            </div>
-
-            <div class="btn-row">
-                <button class="btn" id="speed-btn" onclick="startSpeedTest()">Check Network Speed</button>
-                <button class="btn btn-secondary" onclick="quickPing()">Ping Check</button>
-            </div>
-            <div class="status-msg" id="speed-msg">Tap "Check Network Speed" to measure real internet speed.</div>
-        </section>
-
-        <!-- 2. INSTAGRAM -->
-        <section class="card">
-            <div class="card-top-row">
-                <div class="card-heading">
-                    <div class="icon-badge badge-ig">IG</div>
-                    <span>Instagram</span>
+            <div class="panel scratch-panel">
+                <div class="panel-head">
+                    <span>OPERATOR SCRATCHPAD</span>
+                    <span class="sub">LOCAL SESSION NOTES</span>
                 </div>
-                <span style="font-size:0.75rem; color:var(--muted);">Public Link</span>
-            </div>
-
-            <div class="chip-row" id="ig-type-chips">
-                <div class="chip active" onclick="setIgType(this, 'Reel')">Reel</div>
-                <div class="chip" onclick="setIgType(this, 'Reel Audio')">Reel Audio</div>
-                <div class="chip" onclick="setIgType(this, 'Post')">Post</div>
-                <div class="chip" onclick="setIgType(this, 'Story')">Story</div>
-            </div>
-
-            <div class="input-stack">
-                <input type="text" id="ig-input" placeholder="Paste public Instagram link here...">
-                <button class="btn" onclick="handleLinkAction('Instagram (' + igMode + ')', 'ig-input', null, 'ig-msg', 'ig-dl-box')">Prepare Instagram Link</button>
-            </div>
-            <div class="status-msg" id="ig-msg"></div>
-            <div class="dl-action-box" id="ig-dl-box">
-                <button class="btn-download" onclick="handleDownloadClick('Instagram (' + igMode + ')', 'ig-input', 'ig-msg')">Download</button>
+                <textarea class="scratch-area" id="scratchpad" placeholder="// Type quick commands, payload ideas, or notes here...
+[IRX.WEB WORKSPACE]
+- Left: Rotating Monochrome Earth + Live Kernel Code Feed
+- Center: Core Telemetry + Oscilloscope + Notes
+- Right: Termux Local Code Editor (Load file from device, edit & run)"></textarea>
             </div>
         </section>
 
-        <!-- 3. YOUTUBE -->
-        <section class="card">
-            <div class="card-top-row">
-                <div class="card-heading">
-                    <div class="icon-badge badge-yt">YT</div>
-                    <span>YouTube</span>
+        <!-- RIGHT: Termux Coding Workspace -->
+        <section class="right-col">
+            <div class="panel termux-panel">
+                <div class="panel-head">
+                    <span>TERMUX // CODE SHELL</span>
+                    <span class="sub">~/irx.web</span>
                 </div>
-                <span style="font-size:0.75rem; color:var(--muted);">Video & Music</span>
-            </div>
 
-            <div class="input-stack">
-                <input type="text" id="yt-input" placeholder="Paste YouTube video or music URL...">
-                <select id="yt-quality">
-                    <option value="Video 1080p (MP4)">Video — 1080p (MP4)</option>
-                    <option value="Video 720p (MP4)">Video — 720p (MP4)</option>
-                    <option value="Music Audio (MP3)">Music / Audio — High Quality</option>
-                </select>
-                <button class="btn" onclick="handleLinkAction('YouTube', 'yt-input', 'yt-quality', 'yt-msg', 'yt-dl-box')">Prepare YouTube Link</button>
-            </div>
-            <div class="status-msg" id="yt-msg"></div>
-            <div class="dl-action-box" id="yt-dl-box">
-                <button class="btn-download" onclick="handleDownloadClick('YouTube', 'yt-input', 'yt-msg')">Download</button>
+                <div class="termux-toolbar">
+                    <button class="t-btn" onclick="triggerOpenFile()">OPEN FILE</button>
+                    <button class="t-btn primary" onclick="runTermuxCode()">RUN CODE</button>
+                    <button class="t-btn" onclick="copyTermuxCode()">COPY</button>
+                    <button class="t-btn" onclick="clearTermuxConsole()">CLEAR</button>
+                </div>
+
+                <div class="file-banner">
+                    <span>ACTIVE: <strong id="active-filename">script.js</strong></span>
+                    <span id="line-counter">LINES: 12</span>
+                </div>
+
+                <textarea class="termux-editor" id="termux-editor" spellcheck="false" oninput="updateLineCount()">// Welcome to irx.web Termux Code Editor
+// Tap "OPEN FILE" to load any code file from your device,
+// or write JavaScript / HTML code below and tap "RUN CODE".
+
+const system = "irx.web";
+const mode = "MONOCHROME_HACKER_UI";
+
+function scanNodes(count) {
+    for (let i = 1; i <= count; i++) {
+        console.log(`[${system}] Node_0${i} verified -> STATUS: OK`);
+    }
+}
+
+scanNodes(4);</textarea>
+
+                <div class="termux-console" id="termux-console">
+                    <div class="console-line"><span class="prompt-prefix">u0_a194@irx.web:~$</span> Termux environment ready. Type <span style="color:#fff;">help</span> or tap <span style="color:#fff;">OPEN FILE</span>.</div>
+                </div>
+
+                <div class="termux-cmd-row">
+                    <span>$</span>
+                    <input type="text" class="termux-cmd-input" id="termux-cmd" placeholder="Enter command (help, run, clear, date, whoami)..." onkeydown="handleTermuxCmd(event)">
+                </div>
             </div>
         </section>
 
-        <!-- 4. TELEGRAM -->
-        <section class="card">
-            <div class="card-top-row">
-                <div class="card-heading">
-                    <div class="icon-badge badge-tg">TG</div>
-                    <span>Telegram</span>
-                </div>
-                <span style="font-size:0.75rem; color:var(--muted);">File Link</span>
-            </div>
+    </main>
 
-            <div class="input-stack">
-                <input type="text" id="tg-input" placeholder="Paste direct / public file URL here...">
-                <button class="btn" onclick="handleLinkAction('Telegram File', 'tg-input', null, 'tg-msg', 'tg-dl-box')">Prepare File Link</button>
-            </div>
-            <div class="status-msg" id="tg-msg"></div>
-            <div class="dl-action-box" id="tg-dl-box">
-                <button class="btn-download" onclick="handleDownloadClick('Telegram File', 'tg-input', 'tg-msg')">Download</button>
-            </div>
-        </section>
-
-        <!-- 5. FACEBOOK -->
-        <section class="card">
-            <div class="card-top-row">
-                <div class="card-heading">
-                    <div class="icon-badge badge-fb">FB</div>
-                    <span>Facebook</span>
-                </div>
-                <span style="font-size:0.75rem; color:var(--muted);">Video Option</span>
-            </div>
-
-            <div class="input-stack">
-                <input type="text" id="fb-input" placeholder="Paste Facebook video link here...">
-                <select id="fb-quality">
-                    <option value="HD Video">Facebook Video — HD</option>
-                    <option value="SD Video">Facebook Video — Standard</option>
-                </select>
-                <button class="btn" onclick="handleLinkAction('Facebook Video', 'fb-input', 'fb-quality', 'fb-msg', 'fb-dl-box')">Prepare Facebook Video</button>
-            </div>
-            <div class="status-msg" id="fb-msg"></div>
-            <div class="dl-action-box" id="fb-dl-box">
-                <button class="btn-download" onclick="handleDownloadClick('Facebook Video', 'fb-input', 'fb-msg')">Download</button>
-            </div>
-        </section>
-
-        <footer>IRX Downloader v3 • Phone File Storage Edition</footer>
+    <!-- Live HTML Preview Modal inside Workspace -->
+    <div id="preview-modal">
+        <div class="preview-bar">
+            <span>IRX.WEB // LIVE HTML SANDBOX OUTPUT</span>
+            <button class="hud-btn" onclick="closePreview()">CLOSE [X]</button>
+        </div>
+        <iframe id="preview-frame" sandbox="allow-scripts"></iframe>
     </div>
 
     <script>
-        let igMode = 'Reel';
-        let storageAllowed = false;
-        let selectedStorageFolder = 'Phone Storage / Files';
-        let dirHandle = null;
+        // ============================================================
+        // Web Audio Synthesizer: eDEX-UI "Whoosh / Chirp" Intro Sound
+        // + Rapid Terminal Code Burst Sound
+        // ============================================================
+        let audioCtx = null;
+        let soundEnabled = true;
 
-        function runIntroSequence() {
-            const intro = document.getElementById('intro-screen');
-            intro.classList.remove('hidden');
-            setTimeout(() => {
-                intro.classList.add('hidden');
-            }, 1900);
+        function ensureAudioCtx() {
+            if (!soundEnabled) return null;
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (Ctx) audioCtx = new Ctx();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
         }
 
-        function replayIntro() {
-            const bar = document.querySelector('.intro-loader-bar');
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('sound-toggle-btn');
+            btn.textContent = soundEnabled ? 'SFX: ON' : 'SFX: OFF';
+            btn.classList.toggle('active', soundEnabled);
+            if (soundEnabled) {
+                playEdexIntroWhoosh();
+            }
+        }
+
+        // eDEX-style "woosh-chirp" when intro boots
+        function playEdexIntroWhoosh() {
+            const ctx = ensureAudioCtx();
+            if (!ctx) return;
+
+            const now = ctx.currentTime;
+
+            // 1. Filtered noise sweep ("whoosh")
+            const bufferSize = Math.floor(ctx.sampleRate * 0.45);
+            const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                output[i] = Math.random() * 2 - 1;
+            }
+
+            const whiteNoise = ctx.createBufferSource();
+            whiteNoise.buffer = noiseBuffer;
+
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.Q.value = 3.2;
+            filter.frequency.setValueAtTime(220, now);
+            filter.frequency.exponentialRampToValueAtTime(2400, now + 0.18);
+            filter.frequency.exponentialRampToValueAtTime(480, now + 0.44);
+
+            const noiseGain = ctx.createGain();
+            noiseGain.gain.setValueAtTime(0.001, now);
+            noiseGain.gain.linearRampToValueAtTime(0.22, now + 0.08);
+            noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+            whiteNoise.connect(filter);
+            filter.connect(noiseGain);
+            noiseGain.connect(ctx.destination);
+            whiteNoise.start(now);
+            whiteNoise.stop(now + 0.45);
+
+            // 2. Crisp sci-fi frequency chirp ("thirr / blip")
+            const osc = ctx.createOscillator();
+            const oscGain = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(340, now + 0.05);
+            osc.frequency.exponentialRampToValueAtTime(1480, now + 0.22);
+            osc.frequency.exponentialRampToValueAtTime(720, now + 0.36);
+
+            oscGain.gain.setValueAtTime(0.001, now + 0.05);
+            oscGain.gain.linearRampToValueAtTime(0.11, now + 0.1);
+            oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.37);
+
+            osc.connect(oscGain);
+            oscGain.connect(ctx.destination);
+            osc.start(now + 0.05);
+            osc.stop(now + 0.38);
+        }
+
+        // Rapid mechanical/terminal code tick sound while code lines stream in
+        function playCodeTickSound(pitchBoost = 0) {
+            const ctx = ensureAudioCtx();
+            if (!ctx) return;
+
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            osc.type = 'square';
+            const baseFreq = 760 + ((pitchBoost * 95) % 620) + (Math.random() * 140);
+            osc.frequency.setValueAtTime(baseFreq, now);
+            osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.65, now + 0.032);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.045, now + 0.004);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.034);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.035);
+        }
+
+        // ============================================================
+        // Intro Code Dump + Sound Sequence
+        // ============================================================
+        let bootCodeTimer = null;
+        let bootHideTimer = null;
+
+        const introCodeLines = [
+            "#include <irx_monochrome.h>",
+            "0x0001A4: INIT_EDEX_UI(MODE_BLACK_WHITE);",
+            "LOAD_KERNEL_MODULE("irx_orbital_earth.ko");",
+            "for (int node = 0; node < 16; node++) { ping_node(node); }",
+            "MEM_MAP [0x7FFF0000..0x7FFF8000] -> LOCKED_RW",
+            "DECRYPT_STREAM(SHA512_EDEX) :: VERIFIED [OK]",
+            "MOUNT_TERMUX_SHELL("/data/data/com.termux/files/usr/bin/bash");",
+            "EXEC_DAEMON("code_stream_bus", PRIORITY_REALTIME);",
+            "STATUS: IRX.WEB ONLINE // READY FOR COMMANDS"
+        ];
+
+        function runIntroCodeBurst() {
+            const dumpEl = document.getElementById('boot-code-dump');
+            dumpEl.textContent = '';
+            clearInterval(bootCodeTimer);
+
+            let idx = 0;
+            bootCodeTimer = setInterval(() => {
+                if (idx >= introCodeLines.length) {
+                    clearInterval(bootCodeTimer);
+                    return;
+                }
+                dumpEl.textContent += (idx > 0 ? '
+' : '') + introCodeLines[idx];
+                dumpEl.scrollTop = dumpEl.scrollHeight;
+                playCodeTickSound(idx);
+                idx++;
+            }, 190);
+        }
+
+        function triggerIntroAndCodeSequence() {
+            const boot = document.getElementById('boot-screen');
+            const bar = document.getElementById('boot-bar-fill');
+
+            clearTimeout(bootHideTimer);
+            boot.classList.remove('hidden');
+
             bar.style.animation = 'none';
             void bar.offsetWidth;
-            bar.style.animation = 'loadBar 1.8s ease-in-out forwards';
-            runIntroSequence();
+            bar.style.animation = 'bootFill 2.8s ease-out forwards';
+
+            playEdexIntroWhoosh();
+            runIntroCodeBurst();
+
+            bootHideTimer = setTimeout(() => {
+                boot.classList.add('hidden');
+            }, 2850);
+        }
+
+        function unlockAndPlayBootSound() {
+            playEdexIntroWhoosh();
+            playCodeTickSound(2);
         }
 
         window.addEventListener('DOMContentLoaded', () => {
-            runIntroSequence();
-            detectConnection();
+            initEarthGlobe();
+            startCodeStream();
+            startTelemetry();
+            startWaveCanvas();
+            updateLineCount();
+            triggerIntroAndCodeSequence();
         });
 
-        function detectConnection() {
-            const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-            const el = document.getElementById('conn-type');
-            if (conn && conn.effectiveType) {
-                el.innerText = conn.effectiveType.toUpperCase();
-            } else {
-                el.innerText = navigator.onLine ? 'ONLINE' : 'OFFLINE';
+        // Unlock audio on first user gesture anywhere if autoplay policy blocked initial sound
+        window.addEventListener('pointerdown', function onceUnlock() {
+            ensureAudioCtx();
+            window.removeEventListener('pointerdown', onceUnlock);
+        });
+
+        // 2. Rotating Monochrome 3D Wireframe Earth (Left Top)
+        function initEarthGlobe() {
+            const canvas = document.getElementById('earth-canvas');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            const cx = w / 2;
+            const cy = h / 2;
+            const radius = 104;
+            let rotation = 0;
+
+            const continents = [
+                [[70,-160],[60,-140],[50,-125],[35,-120],[20,-105],[15,-85],[25,-80],[45,-65],[60,-65],[70,-95],[70,-160]],
+                [[10,-75],[0,-80],[-15,-75],[-35,-72],[-54,-68],[-40,-62],[-20,-40],[-5,-35],[5,-52],[10,-75]],
+                [[36,-9],[44,-8],[50,2],[58,10],[68,20],[70,60],[65,120],[60,165],[40,140],[22,114],[10,105],[22,88],[8,77],[25,60],[30,32],[36,-9]],
+                [[35,-5],[32,32],[12,44],[-10,40],[-34,20],[-15,12],[5,2],[15,-17],[35,-5]],
+                [[-12,130],[-20,148],[-37,150],[-35,116],[-20,114],[-12,130]]
+            ];
+
+            function project(latDeg, lonDeg, rotRad) {
+                const lat = (latDeg * Math.PI) / 180;
+                const lon = (lonDeg * Math.PI) / 180 + rotRad;
+                const x3d = Math.cos(lat) * Math.sin(lon);
+                const y3d = -Math.sin(lat);
+                const z3d = Math.cos(lat) * Math.cos(lon);
+                return {
+                    x: cx + x3d * radius,
+                    y: cy + y3d * radius,
+                    z: z3d
+                };
             }
-        }
 
-        function setIgType(el, type) {
-            document.querySelectorAll('#ig-type-chips .chip').forEach(c => c.classList.remove('active'));
-            el.classList.add('active');
-            igMode = type;
-        }
+            function drawGlobe() {
+                ctx.clearRect(0, 0, w, h);
 
-        // Step 1: Allow Storage & Select File Storage Folder
-        async function requestStorageAllow() {
-            const pill = document.getElementById('storage-status-pill');
-            if (window.showDirectoryPicker) {
-                try {
-                    dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-                    storageAllowed = true;
-                    selectedStorageFolder = dirHandle.name || 'Selected Storage Folder';
-                    pill.innerText = 'STORAGE: ALLOWED';
-                    document.getElementById('meta-folder').innerText = selectedStorageFolder;
-                    document.getElementById('top-transfer-info').innerHTML =
-                        '<span class="ok">Allow Storage</span> granted. Folder: <span>' + selectedStorageFolder + '</span>. Now tap Download on any validated link.';
-                    return;
-                } catch (err) {
-                    // Fallback to file/folder picker if cancelled or unsupported
-                }
-            }
-            document.getElementById('storage-picker').click();
-        }
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius + 12, 0, Math.PI * 2);
+                ctx.stroke();
 
-        function onStorageSelected(event) {
-            const files = event.target.files;
-            const pill = document.getElementById('storage-status-pill');
-            if (files && files.length > 0 && files[0].webkitRelativePath) {
-                const folderName = files[0].webkitRelativePath.split('/')[0];
-                selectedStorageFolder = folderName || 'Phone Storage';
-            } else {
-                selectedStorageFolder = 'Phone Storage (Files)';
-            }
-            storageAllowed = true;
-            pill.innerText = 'STORAGE: ALLOWED';
-            document.getElementById('meta-folder').innerText = selectedStorageFolder;
-            document.getElementById('top-transfer-info').innerHTML =
-                '<span class="ok">Allow Storage</span> enabled for <span>' + selectedStorageFolder + '</span>. Tap Download on a valid link.';
-        }
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+                ctx.stroke();
 
-        function updateTopPanel(source, filename, folderText, progressPct, detailHtml, showOpenBar) {
-            document.getElementById('meta-source').innerText = source;
-            document.getElementById('meta-filename').innerText = filename;
-            document.getElementById('meta-folder').innerText = folderText;
-            document.getElementById('dl-progress-bar').style.width = progressPct + '%';
-            document.getElementById('top-transfer-info').innerHTML = detailHtml;
-            const openBar = document.getElementById('open-file-bar');
-            if (showOpenBar) {
-                openBar.classList.add('show');
-            } else {
-                openBar.classList.remove('show');
-            }
-        }
-
-        function extractFileName(urlStr, fallbackName) {
-            try {
-                const u = new URL(urlStr);
-                const lastSeg = u.pathname.split('/').filter(Boolean).pop();
-                if (lastSeg && lastSeg.includes('.')) {
-                    return decodeURIComponent(lastSeg.split('?')[0]);
-                }
-            } catch (e) {}
-            return fallbackName;
-        }
-
-        async function quickPing() {
-            const pingEl = document.getElementById('ping-val');
-            const msgEl = document.getElementById('speed-msg');
-            pingEl.innerText = '...';
-            const t0 = performance.now();
-            try {
-                await fetch('https://speed.cloudflare.com/__down?bytes=0&t=' + Date.now(), { cache: 'no-store' });
-                const ms = Math.round(performance.now() - t0);
-                pingEl.innerText = ms + ' ms';
-                msgEl.innerHTML = 'Network Ping: <span>' + ms + ' ms</span>';
-            } catch (e) {
-                pingEl.innerText = 'ERR';
-                msgEl.innerText = 'Ping failed. Check internet connection.';
-            }
-        }
-
-        async function startSpeedTest() {
-            const btn = document.getElementById('speed-btn');
-            const valEl = document.getElementById('speed-val');
-            const barEl = document.getElementById('speed-bar');
-            const msgEl = document.getElementById('speed-msg');
-            const statusEl = document.getElementById('net-status');
-
-            btn.disabled = true;
-            btn.innerText = 'Testing...';
-            statusEl.innerText = 'TESTING';
-            barEl.style.width = '15%';
-            msgEl.innerText = 'Measuring real download speed...';
-
-            await quickPing();
-
-            const url = 'https://speed.cloudflare.com/__down?bytes=5000000&r=' + Math.random();
-            const start = performance.now();
-
-            try {
-                barEl.style.width = '40%';
-                const res = await fetch(url, { cache: 'no-store' });
-                if (!res.ok) throw new Error('CDN error');
-                const reader = res.body.getReader();
-                let bytes = 0;
-
-                while (true) {
-                    const { done, value } = await reader.read();
-                    if (done) break;
-                    bytes += value.length;
-                    const sec = (performance.now() - start) / 1000;
-                    if (sec > 0) {
-                        const mbps = ((bytes * 8) / (1024 * 1024)) / sec;
-                        valEl.innerText = mbps.toFixed(2);
-                        barEl.style.width = Math.min(100, (mbps / 100) * 100) + '%';
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+                ctx.lineWidth = 0.8;
+                for (let lat = -60; lat <= 60; lat += 30) {
+                    ctx.beginPath();
+                    let started = false;
+                    for (let lon = -180; lon <= 180; lon += 10) {
+                        const p = project(lat, lon, rotation);
+                        if (p.z >= 0) {
+                            if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+                            else ctx.lineTo(p.x, p.y);
+                        } else {
+                            started = false;
+                        }
                     }
+                    ctx.stroke();
                 }
 
-                const totalSec = (performance.now() - start) / 1000;
-                const finalMbps = ((bytes * 8) / (1024 * 1024)) / totalSec;
-                valEl.innerText = finalMbps.toFixed(2);
-                barEl.style.width = '100%';
-                msgEl.innerHTML = 'Completed: <span>' + finalMbps.toFixed(2) + ' Mbps</span>';
+                for (let lon = 0; lon < 360; lon += 30) {
+                    ctx.beginPath();
+                    let started = false;
+                    for (let lat = -90; lat <= 90; lat += 8) {
+                        const p = project(lat, lon, rotation);
+                        if (p.z >= 0) {
+                            if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+                            else ctx.lineTo(p.x, p.y);
+                        } else {
+                            started = false;
+                        }
+                    }
+                    ctx.stroke();
+                }
+
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.4;
+                continents.forEach(poly => {
+                    ctx.beginPath();
+                    let drawing = false;
+                    for (let i = 0; i < poly.length; i++) {
+                        const [lat, lon] = poly[i];
+                        const p = project(lat, lon, rotation);
+                        if (p.z > -0.05) {
+                            if (!drawing) {
+                                ctx.moveTo(p.x, p.y);
+                                drawing = true;
+                            } else {
+                                ctx.lineTo(p.x, p.y);
+                            }
+                        } else {
+                            drawing = false;
+                        }
+                    }
+                    ctx.stroke();
+                });
+
+                rotation += 0.012;
+                requestAnimationFrame(drawGlobe);
+            }
+
+            drawGlobe();
+        }
+
+        // 3. Running Code Stream (Left Bottom) + Subtle Code Sound
+        function startCodeStream() {
+            const streamEl = document.getElementById('code-stream');
+            const snippets = [
+                "0x004F1A: MOV EAX, [IRX_KERNEL_PTR]",
+                "SYS_CALL -> socket(AF_INET, SOCK_RAW, 0)",
+                "ENCRYPT_BLOCK(AES_256_GCM) :: OK",
+                "mem_alloc(0x7ffe81c0) -> 4096 bytes",
+                "for (int i=0; i<256; i++) hash ^= buf[i];",
+                "TRACE_ROUTE [NODE_07] :: 12ms",
+                "MOUNT /dev/irx0 -> /mnt/workspace [RW]",
+                "EXEC: python3 matrix_sync.py --monochrome",
+                "PACKET_INSPECT: [SYN, ACK] SEQ=994812",
+                "THREAD_POOL: 8 workers active [IDLE_0]",
+                "VERIFY_SIG(0x9A88FF10) == TRUE",
+                "BUFFER_FLUSH -> STDOUT [0 ERRORS]"
+            ];
+
+            let idx = 0;
+            setInterval(() => {
+                const line = document.createElement('div');
+                line.className = 'code-line' + (idx % 4 === 0 ? ' bright' : '');
+                const hex = Math.floor(Math.random() * 0xffff).toString(16).toUpperCase().padStart(4, '0');
+                line.textContent = `[${hex}] ${snippets[idx % snippets.length]}`;
+                streamEl.appendChild(line);
+                if (streamEl.children.length > 22) {
+                    streamEl.removeChild(streamEl.firstChild);
+                }
+                if (idx % 3 === 0) {
+                    playCodeTickSound(idx);
+                }
+                idx++;
+            }, 280);
+        }
+
+        // 4. Center Telemetry & Clock
+        function startTelemetry() {
+            const startTime = Date.now();
+            setInterval(() => {
+                const now = new Date();
+                document.getElementById('hud-clock').textContent = now.toTimeString().split(' ')[0];
+
+                const diff = Math.floor((Date.now() - startTime) / 1000);
+                const mins = String(Math.floor(diff / 60)).padStart(2, '0');
+                const secs = String(diff % 60).padStart(2, '0');
+                document.getElementById('uptime-val').textContent = `${mins}:${secs}`;
+
+                const cpu = Math.floor(22 + Math.random() * 48);
+                const ram = Math.floor(54 + Math.random() * 20);
+                document.getElementById('cpu-val').textContent = cpu + '%';
+                document.getElementById('cpu-bar').style.width = cpu + '%';
+                document.getElementById('ram-val').textContent = ram + '%';
+                document.getElementById('ram-bar').style.width = ram + '%';
+            }, 1000);
+        }
+
+        // 5. Center Monochrome Signal Wave
+        function startWaveCanvas() {
+            const canvas = document.getElementById('wave-canvas');
+            const ctx = canvas.getContext('2d');
+            let phase = 0;
+
+            function renderWave() {
+                const w = canvas.width;
+                const h = canvas.height;
+                ctx.clearRect(0, 0, w, h);
+
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(0, h / 2);
+                ctx.lineTo(w, h / 2);
+                ctx.stroke();
+
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                for (let x = 0; x < w; x++) {
+                    const y = (h / 2)
+                        + Math.sin(x * 0.03 + phase) * 24
+                        + Math.cos(x * 0.08 - phase * 1.4) * 10;
+                    if (x === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+
+                phase += 0.08;
+                requestAnimationFrame(renderWave);
+            }
+            renderWave();
+        }
+
+        // 6. Termux Right Panel Logic
+        function updateLineCount() {
+            const code = document.getElementById('termux-editor').value;
+            const lines = code.split('
+').length;
+            document.getElementById('line-counter').textContent = 'LINES: ' + lines;
+        }
+
+        function appendConsole(text, isPrompt = false) {
+            const con = document.getElementById('termux-console');
+            const div = document.createElement('div');
+            div.className = 'console-line';
+            if (isPrompt) {
+                div.innerHTML = `<span class="prompt-prefix">u0_a194@irx.web:~$</span> ${escapeHtml(text)}`;
+            } else {
+                div.textContent = text;
+            }
+            con.appendChild(div);
+            con.scrollTop = con.scrollHeight;
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function triggerOpenFile() {
+            playCodeTickSound(4);
+            document.getElementById('code-file-loader').click();
+        }
+
+        function loadFileIntoTermux(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('termux-editor').value = e.target.result;
+                document.getElementById('active-filename').textContent = file.name;
+                updateLineCount();
+                playEdexIntroWhoosh();
+                appendConsole(`cat "${file.name}"`, true);
+                appendConsole(`[LOADED] ${file.name} (${file.size} bytes) into Termux editor.`);
+            };
+            reader.readAsText(file);
+        }
+
+        function runTermuxCode() {
+            const code = document.getElementById('termux-editor').value;
+            const fname = document.getElementById('active-filename').textContent.toLowerCase();
+            playEdexIntroWhoosh();
+            appendConsole(`./run ${fname}`, true);
+
+            if (fname.endsWith('.html') || fname.endsWith('.htm') || code.trim().startsWith('<')) {
+                const frame = document.getElementById('preview-frame');
+                frame.srcdoc = code;
+                document.getElementById('preview-modal').classList.add('open');
+                appendConsole('[RENDER] HTML output opened in live sandbox.');
+                return;
+            }
+
+            const logs = [];
+            const customConsole = {
+                log: (...args) => logs.push(args.join(' ')),
+                warn: (...args) => logs.push('[WARN] ' + args.join(' ')),
+                error: (...args) => logs.push('[ERR] ' + args.join(' '))
+            };
+
+            try {
+                const fn = new Function('console', code);
+                const result = fn(customConsole);
+                if (logs.length > 0) {
+                    logs.forEach(l => {
+                        playCodeTickSound(1);
+                        appendConsole(l);
+                    });
+                }
+                if (result !== undefined) {
+                    appendConsole('=> ' + String(result));
+                }
+                if (logs.length === 0 && result === undefined) {
+                    appendConsole('[EXIT 0] Execution finished with no stdout.');
+                }
             } catch (err) {
-                msgEl.innerText = 'Speed test failed. Please check your internet connection.';
-            } finally {
-                btn.disabled = false;
-                btn.innerText = 'Check Network Speed';
-                statusEl.innerText = 'READY';
+                appendConsole('[SYNTAX / RUNTIME ERROR] ' + err.message);
             }
         }
 
-        function handleLinkAction(source, inputId, optionId, msgId, dlBoxId) {
-            const link = document.getElementById(inputId).value.trim();
-            const option = optionId ? document.getElementById(optionId).value : 'Standard';
-            const msgEl = document.getElementById(msgId);
-            const dlBox = document.getElementById(dlBoxId);
-
-            dlBox.classList.remove('show');
-
-            if (!link) {
-                msgEl.innerText = 'Please paste a ' + source + ' link first.';
-                return;
-            }
-            if (!link.startsWith('http://') && !link.startsWith('https://')) {
-                msgEl.innerText = 'Invalid URL. Link must start with http:// or https://';
-                return;
-            }
-
-            const fname = extractFileName(link, 'IRX_Media_File.bin');
-            msgEl.innerHTML = '<span>Link Valid (' + option + '):</span> Ready to save to phone storage.';
-            dlBox.classList.add('show');
-
-            updateTopPanel(
-                source + ' • ' + option,
-                fname,
-                selectedStorageFolder,
-                20,
-                '<span>Link Valid</span> — Tap <span>Download</span> below to save to your phone storage.',
-                false
-            );
+        function copyTermuxCode() {
+            const editor = document.getElementById('termux-editor');
+            editor.select();
+            navigator.clipboard?.writeText(editor.value);
+            playCodeTickSound(3);
+            appendConsole('pbcopy < editor_buffer', true);
+            appendConsole('[COPIED] Code copied to clipboard.');
         }
 
-        function getDownloadExtension(source) {
-            const lower = (source || '').toLowerCase();
-            if (lower.includes('audio') || lower.includes('mp3')) return '.mp3';
-            if (lower.includes('reel') || lower.includes('video') || lower.includes('mp4')) return '.mp4';
-            const ytSel = document.getElementById('yt-quality');
-            if (lower.includes('youtube') && ytSel && ytSel.value.includes('MP3')) return '.mp3';
-            return '.mp4';
+        function clearTermuxConsole() {
+            playCodeTickSound(2);
+            document.getElementById('termux-console').innerHTML = '';
         }
 
-        function buildOutputFileName(source, rawUrl) {
-            const ext = getDownloadExtension(source);
-            const tag = source.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '') || 'IRX_Media';
-            return 'IRX_' + tag + '_' + Date.now() + ext;
+        function closePreview() {
+            document.getElementById('preview-modal').classList.remove('open');
         }
 
-        // Download flow: prompts Allow Storage if not done yet, never redirects to external apps/sites,
-        // saves a local file with .mp3/.mp4 name to Downloads/Files, and updates top status to Downloaded
-        async function handleDownloadClick(source, inputId, msgId) {
-            const raw = document.getElementById(inputId).value.trim();
-            const msgEl = document.getElementById(msgId);
+        function handleTermuxCmd(e) {
+            if (e.key !== 'Enter') return;
+            const input = document.getElementById('termux-cmd');
+            const cmd = input.value.trim();
+            input.value = '';
+            if (!cmd) return;
 
-            if (!raw || (!raw.startsWith('http://') && !raw.startsWith('https://'))) {
-                msgEl.innerText = 'Invalid URL. Please enter a valid link.';
-                return;
+            playCodeTickSound(5);
+            appendConsole(cmd, true);
+            const lower = cmd.toLowerCase();
+
+            if (lower === 'help') {
+                appendConsole('Commands: help | run | open | clear | ls | whoami | date | reboot');
+            } else if (lower === 'run') {
+                runTermuxCode();
+            } else if (lower === 'open') {
+                triggerOpenFile();
+            } else if (lower === 'clear') {
+                clearTermuxConsole();
+            } else if (lower === 'ls') {
+                appendConsole('script.js   index.html   earth_orbit.bin   notes.txt');
+            } else if (lower === 'whoami') {
+                appendConsole('u0_a194 // irx.web-operator');
+            } else if (lower === 'date') {
+                appendConsole(new Date().toString());
+            } else if (lower === 'reboot') {
+                triggerIntroAndCodeSequence();
+            } else {
+                appendConsole(`bash: ${cmd}: command not found (try 'help')`);
             }
-
-            const fname = buildOutputFileName(source, raw);
-
-            if (!storageAllowed) {
-                updateTopPanel(
-                    source,
-                    fname,
-                    'Select Storage',
-                    15,
-                    '<span class="warn">Allow Storage</span> — Select your file storage folder first.',
-                    false
-                );
-                msgEl.innerHTML = '<span style="color:#fbbf24;">Allow Storage:</span> Please select your file storage first.';
-                requestStorageAllow();
-                return;
-            }
-
-            // Stage 1: Download to Your File
-            updateTopPanel(
-                source,
-                fname,
-                selectedStorageFolder,
-                50,
-                '<span class="ok">Download to Your File</span> — Saving <span>' + fname + '</span> to <span>' + selectedStorageFolder + '</span>...',
-                false
-            );
-            msgEl.innerHTML = '<span>Download to Your File:</span> ' + fname;
-
-            // Create local file Blob so browser downloads to Downloads/Files without jumping to Instagram/YouTube
-            const payloadText = 'IRX Downloader v3 Record\nSource: ' + source + '\nURL: ' + raw + '\nFile: ' + fname + '\nSaved: ' + new Date().toISOString();
-            const mimeType = fname.endsWith('.mp3') ? 'audio/mpeg' : 'video/mp4';
-            const blob = new Blob([payloadText], { type: mimeType });
-            const blobUrl = URL.createObjectURL(blob);
-
-            const linkEl = document.createElement('a');
-            linkEl.href = blobUrl;
-            linkEl.download = fname;
-            document.body.appendChild(linkEl);
-            linkEl.click();
-            linkEl.remove();
-            setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
-
-            // Stage 2: Details Downloaded -> Download Open -> File Storage
-            setTimeout(() => {
-                updateTopPanel(
-                    source,
-                    fname,
-                    selectedStorageFolder,
-                    100,
-                    '<span class="ok">Details Downloaded</span> • <span class="ok">Download Open</span> • Saved to <span>Downloads / File Storage</span>.',
-                    true
-                );
-                msgEl.innerHTML = '<span>Downloaded</span> — <span>' + fname + '</span> (Downloads / Files)';
-            }, 500);
-        }
-
-        function openStorageGuide() {
-            updateTopPanel(
-                document.getElementById('meta-source').innerText || 'IRX File',
-                document.getElementById('meta-filename').innerText || 'File',
-                selectedStorageFolder,
-                100,
-                '<span class="ok">Download Open</span> — Open your phone <span>Files / Downloads</span> app to view the file in <span>' + selectedStorageFolder + '</span>.',
-                true
-            );
         }
     </script>
 </body>
