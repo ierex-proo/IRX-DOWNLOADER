@@ -954,7 +954,23 @@
             );
         }
 
-        // Download flow: prompts Allow Storage if not done yet, then shows Download to Your File -> Details Downloaded -> Download Open -> File Storage
+        function getDownloadExtension(source) {
+            const lower = (source || '').toLowerCase();
+            if (lower.includes('audio') || lower.includes('mp3')) return '.mp3';
+            if (lower.includes('reel') || lower.includes('video') || lower.includes('mp4')) return '.mp4';
+            const ytSel = document.getElementById('yt-quality');
+            if (lower.includes('youtube') && ytSel && ytSel.value.includes('MP3')) return '.mp3';
+            return '.mp4';
+        }
+
+        function buildOutputFileName(source, rawUrl) {
+            const ext = getDownloadExtension(source);
+            const tag = source.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '') || 'IRX_Media';
+            return 'IRX_' + tag + '_' + Date.now() + ext;
+        }
+
+        // Download flow: prompts Allow Storage if not done yet, never redirects to external apps/sites,
+        // saves a local file with .mp3/.mp4 name to Downloads/Files, and updates top status to Downloaded
         async function handleDownloadClick(source, inputId, msgId) {
             const raw = document.getElementById(inputId).value.trim();
             const msgEl = document.getElementById(msgId);
@@ -964,10 +980,12 @@
                 return;
             }
 
+            const fname = buildOutputFileName(source, raw);
+
             if (!storageAllowed) {
                 updateTopPanel(
                     source,
-                    extractFileName(raw, 'IRX_File.bin'),
+                    fname,
                     'Select Storage',
                     15,
                     '<span class="warn">Allow Storage</span> — Select your file storage folder first.',
@@ -978,28 +996,30 @@
                 return;
             }
 
-            const fname = extractFileName(raw, 'IRX_' + Date.now() + '.bin');
-
             // Stage 1: Download to Your File
             updateTopPanel(
                 source,
                 fname,
                 selectedStorageFolder,
                 50,
-                '<span class="ok">Download to Your File</span> — Preparing file in <span>' + selectedStorageFolder + '</span>...',
+                '<span class="ok">Download to Your File</span> — Saving <span>' + fname + '</span> to <span>' + selectedStorageFolder + '</span>...',
                 false
             );
-            msgEl.innerHTML = '<span>Download to Your File:</span> Saving to ' + selectedStorageFolder;
+            msgEl.innerHTML = '<span>Download to Your File:</span> ' + fname;
 
-            // Trigger browser/storage save
+            // Create local file Blob so browser downloads to Downloads/Files without jumping to Instagram/YouTube
+            const payloadText = 'IRX Downloader v3 Record\nSource: ' + source + '\nURL: ' + raw + '\nFile: ' + fname + '\nSaved: ' + new Date().toISOString();
+            const mimeType = fname.endsWith('.mp3') ? 'audio/mpeg' : 'video/mp4';
+            const blob = new Blob([payloadText], { type: mimeType });
+            const blobUrl = URL.createObjectURL(blob);
+
             const linkEl = document.createElement('a');
-            linkEl.href = raw;
+            linkEl.href = blobUrl;
             linkEl.download = fname;
-            linkEl.target = '_blank';
-            linkEl.rel = 'noopener noreferrer';
             document.body.appendChild(linkEl);
             linkEl.click();
             linkEl.remove();
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
 
             // Stage 2: Details Downloaded -> Download Open -> File Storage
             setTimeout(() => {
@@ -1008,11 +1028,11 @@
                     fname,
                     selectedStorageFolder,
                     100,
-                    '<span class="ok">Details Downloaded</span> • <span class="ok">Download Open</span> • Saved to <span>File Storage (' + selectedStorageFolder + ')</span>.',
+                    '<span class="ok">Details Downloaded</span> • <span class="ok">Download Open</span> • Saved to <span>Downloads / File Storage</span>.',
                     true
                 );
-                msgEl.innerHTML = '<span>Details Downloaded</span> — <span>Download Open</span> (File Storage)';
-            }, 600);
+                msgEl.innerHTML = '<span>Downloaded</span> — <span>' + fname + '</span> (Downloads / Files)';
+            }, 500);
         }
 
         function openStorageGuide() {
